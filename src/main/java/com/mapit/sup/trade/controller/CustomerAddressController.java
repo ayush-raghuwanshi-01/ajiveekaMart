@@ -3,6 +3,7 @@ package com.mapit.sup.trade.controller;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,37 +13,52 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.CustomerAddressDto;
-import com.mapit.sup.trade.entity.Customer;
-import com.mapit.sup.trade.entity.CustomerAddress;
-import com.mapit.sup.trade.repository.CustomerRepository;
+import com.mapit.sup.trade.dto.CustomerAddressResponseDto;
 import com.mapit.sup.trade.service.CustomerAddressService;
 
 @RequestMapping("/api/customerAddress")
 @RestController
 public class CustomerAddressController {
-		
-	@Autowired
-	CustomerRepository customerRepository;
-	
+
 	@Autowired
 	CustomerAddressService customerAddressService;
 	
 	@GetMapping("/getCustomerAddresses")
-	public List<CustomerAddress> getAddresses(@RequestParam Long userId){
-		
-		Customer customer = customerRepository.findByUsers_Id(userId);
-		return customerAddressService.getAddresses(customer.getId());
+	public ResponseEntity<ApiResponse<List<CustomerAddressResponseDto>>> getAddresses(
+			@RequestParam Long userId) {
+		try {
+			List<CustomerAddressResponseDto> list = customerAddressService.getAddressesByUserId(userId);
+			return ResponseEntity.ok(new ApiResponse<>(true, "Addresses fetched successfully", list));
+		} catch (Exception e) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "Failed to fetch addresses", null));
+		}
 	}
 	
 	@PostMapping("/addCustomerAddress")
-	public CustomerAddressDto saveNewAddress(@RequestBody CustomerAddressDto cutoAddress) {
-		return customerAddressService.saveNewAddress(cutoAddress);
+	public ResponseEntity<ApiResponse<CustomerAddressDto>> saveNewAddress(
+			@RequestBody CustomerAddressDto cutoAddress) {
+		try {
+			CustomerAddressDto saved = customerAddressService.saveNewAddress(cutoAddress);
+			return ResponseEntity.ok(new ApiResponse<>(true, "Address added successfully", saved));
+		} catch (Exception e) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "Failed to save address", null));
+		}
 	}
 	
 	@PutMapping("/deleteCustomerAddress/{id}")
-	public String deleteCustomerAddress(@PathVariable Long id) {
-			return customerAddressService.deleteCustomerAddress(id);
+	public ResponseEntity<ApiResponse<Object>> deleteCustomerAddress(@PathVariable Long id) {
+		// return customerAddressService.deleteCustomerAddress(id);
+		String result = customerAddressService.deleteCustomerAddress(id);
+		if ("Address not found".equalsIgnoreCase(result)) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "Address not found", null));
+		}
+		// old: "address inactivated successfully"
+		return ResponseEntity.ok(new ApiResponse<>(true, "Address deleted successfully", null));
 	}
 	
 }
