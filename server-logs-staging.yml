@@ -28,6 +28,20 @@ stages:
 
           $serverLogsRoot = "$(serverLogsRoot)"
           $artifactLogsRoot = "$(artifactLogsRoot)"
+          # Create AIIMS-CMS application log directories only if missing.
+          $aiimsLogDirs = @(
+            'E:\Applications\Web\tomcat8085\logs',
+            'E:\Applications\Web\tomcat8085\logs\archived\aiims-cms'
+          )
+          foreach ($dir in $aiimsLogDirs) {
+            if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+              New-Item -ItemType Directory -Path $dir -Force | Out-Null
+              Write-Host "Created AIIMS-CMS log directory: $dir"
+            } else {
+              Write-Host "AIIMS-CMS log directory already exists; skipping: $dir"
+            }
+          }
+
           $collectionEnd = Get-Date
           $since = $collectionEnd.AddHours(-24)
 
@@ -55,7 +69,17 @@ stages:
               Java = "JDK17"
             },
             @{
+              Name = "MPStartup"
+              TomcatHome = "E:\Applications\Web\tomcat8087"
+              Java = "JDK17"
+            },
+            @{
               Name = "AajiveekaMart_ASHA"
+              TomcatHome = "E:\Applications\Web\tomcat8085"
+              Java = "JDK21"
+            },
+            @{
+              Name = "AIIMS-CMS"
               TomcatHome = "E:\Applications\Web\tomcat8085"
               Java = "JDK21"
             },
@@ -110,7 +134,13 @@ stages:
                 }
 
                 !$isBeejSubfolder -and
+                ($appName -ne "CMTC" -or $_.Name -ne "mpstartup.log") -and
+                ($appName -ne "MPStartup" -or $_.Name -eq "mpstartup.log") -and
                 $isKhadiRelevant -and
+                ($appName -ne "AIIMS-CMS" -or (
+                  $_.Name -eq "aiims-cms.log" -or
+                  $_.FullName -match '\\archived\\aiims-cms\\'
+                )) -and
                 $_.Name -notlike "localhost*" -and
                 $_.Name -notin @("watershed.log", "dhs_wms.log", "demo_res_owms.log") -and
                 $_.LastWriteTime -ge $since -and (
