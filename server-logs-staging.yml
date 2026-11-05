@@ -1,3 +1,17 @@
+parameters:
+- name: project
+  displayName: 'Select Project for Logs'
+  type: string
+  default: CMTC
+  values:
+  - CMTC
+  - KHADI
+  - MPHSVN
+  - MPStartup
+  - AajiveekaMart_ASHA
+  - AIIMS-CMS
+  - BEEJ
+
 trigger: none
 pool:
   name: 'RamancoeAp'
@@ -26,22 +40,10 @@ stages:
         script: |
           $ErrorActionPreference = "Stop"
 
+          $selectedProject = "${{ parameters.project }}"
+          Write-Host "Selected project: $selectedProject"
           $serverLogsRoot = "$(serverLogsRoot)"
           $artifactLogsRoot = "$(artifactLogsRoot)"
-          # Create AIIMS-CMS application log directories only if missing.
-          $aiimsLogDirs = @(
-            'E:\Applications\Web\tomcat8085\logs',
-            'E:\Applications\Web\tomcat8085\logs\archived\aiims-cms'
-          )
-          foreach ($dir in $aiimsLogDirs) {
-            if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
-              New-Item -ItemType Directory -Path $dir -Force | Out-Null
-              Write-Host "Created AIIMS-CMS log directory: $dir"
-            } else {
-              Write-Host "AIIMS-CMS log directory already exists; skipping: $dir"
-            }
-          }
-
           $collectionEnd = Get-Date
           $since = $collectionEnd.AddHours(-24)
 
@@ -69,17 +71,7 @@ stages:
               Java = "JDK17"
             },
             @{
-              Name = "MPStartup"
-              TomcatHome = "E:\Applications\Web\tomcat8087"
-              Java = "JDK17"
-            },
-            @{
               Name = "AajiveekaMart_ASHA"
-              TomcatHome = "E:\Applications\Web\tomcat8085"
-              Java = "JDK21"
-            },
-            @{
-              Name = "AIIMS-CMS"
               TomcatHome = "E:\Applications\Web\tomcat8085"
               Java = "JDK21"
             },
@@ -95,6 +87,32 @@ stages:
             }
           )
 
+          # These projects do not have confirmed Tomcat paths in the original YAML.
+          # Discover project-named log files across configured Tomcat instances only.
+          $discoveryProjects = @("MPStartup", "AIIMS-CMS")
+          if ($selectedProject -in $discoveryProjects) {
+            $projectDir = Join-Path $serverLogsRoot $selectedProject
+            New-Item -ItemType Directory -Path $projectDir -Force | Out-Null
+            $projectPattern = if ($selectedProject -eq "AIIMS-CMS") { '(?i)aiims[-_]?cms|aiims' } else { '(?i)mp[-_]?startup|startup' }
+            $roots = @("E:\Applications\Web	omcat8085\logs", "E:\Applications\Web	omcat8087\logs", "E:\Applications\Web	omcat8088\logs")
+            $matches = @()
+            foreach ($root in $roots) {
+              if (Test-Path $root) {
+                $matches += @(Get-ChildItem $root -File -Recurse -ErrorAction SilentlyContinue | Where-Object {
+                  $_.LastWriteTime -ge $since -and $_.Extension -in @('.log','.out','.txt') -and
+                  ($_.Name -match $projectPattern -or $_.DirectoryName -match $projectPattern)
+                })
+              }
+            }
+            if (!$matches) { throw "No project-specific logs found for $selectedProject. Configure its actual log source in this YAML." }
+            foreach ($file in $matches) {
+              $rootTag = $file.FullName -replace '^.*?(tomcat\d+)\logs\.*$', '$1'
+              $dest = Join-Path (Join-Path $projectDir $rootTag) $file.Name
+              Copy-Item $file.FullName $dest -Force
+            }
+          }
+
+          $applications = @($applications | Where-Object { $_.Name -eq $selectedProject })
           foreach ($app in $applications) {
             $appName = $app.Name
             $tomcatHome = $app.TomcatHome
@@ -134,13 +152,7 @@ stages:
                 }
 
                 !$isBeejSubfolder -and
-                ($appName -ne "CMTC" -or $_.Name -ne "mpstartup.log") -and
-                ($appName -ne "MPStartup" -or $_.Name -eq "mpstartup.log") -and
                 $isKhadiRelevant -and
-                ($appName -ne "AIIMS-CMS" -or (
-                  $_.Name -eq "aiims-cms.log" -or
-                  $_.FullName -match '\\archived\\aiims-cms\\'
-                )) -and
                 $_.Name -notlike "localhost*" -and
                 $_.Name -notin @("watershed.log", "dhs_wms.log", "demo_res_owms.log") -and
                 $_.LastWriteTime -ge $since -and (
@@ -239,56 +251,59 @@ stages:
           # BEEJ application logs (Tomcat 8087 nested folders)
           # Collect active + rolled logs modified in last 24 hours
           # --------------------------------------------------
-          $beejTomcatLogs = "E:\Applications\Web\tomcat8087\logs"
-          $beejDestination = Join-Path $serverLogsRoot "BEEJ"
-          New-Item -ItemType Directory -Path $beejDestination -Force | Out-Null
+          if ($selectedProject -eq "BEEJ") {
+            $beejTomcatLogs = "E:\Applications\Web\tomcat8087\logs"
+            $beejDestination = Join-Path $serverLogsRoot "BEEJ"
+            New-Item -ItemType Directory -Path $beejDestination -Force | Out-Null
 
-          $beejApps = @("appGateway", "appService", "appSearch")
+            $beejApps = @("appGateway", "appService", "appSearch")
 
-          foreach ($beejApp in $beejApps) {
-            $sourceDir = Join-Path $beejTomcatLogs $beejApp
-            $destDir = Join-Path $beejDestination $beejApp
-            New-Item -ItemType Directory -Path $destDir -Force | Out-Null
+            foreach ($beejApp in $beejApps) {
+              $sourceDir = Join-Path $beejTomcatLogs $beejApp
+              $destDir = Join-Path $beejDestination $beejApp
+              New-Item -ItemType Directory -Path $destDir -Force | Out-Null
 
-            Write-Host "--------------------------------------------------"
-            Write-Host "BEEJ Application: $beejApp"
-            Write-Host "Logs source: $sourceDir"
+              Write-Host "--------------------------------------------------"
+              Write-Host "BEEJ Application: $beejApp"
+              Write-Host "Logs source: $sourceDir"
 
-            if (!(Test-Path $sourceDir)) {
-              Write-Warning "BEEJ log folder not found: $sourceDir"
-              "BEEJ log folder not found: $sourceDir" |
-                Out-File (Join-Path $destDir "LOG_PATH_NOT_FOUND.txt")
-              continue
+              if (!(Test-Path $sourceDir)) {
+                Write-Warning "BEEJ log folder not found: $sourceDir"
+                "BEEJ log folder not found: $sourceDir" |
+                  Out-File (Join-Path $destDir "LOG_PATH_NOT_FOUND.txt")
+                continue
+              }
+
+              $beejLogs = Get-ChildItem $sourceDir -File -ErrorAction SilentlyContinue |
+                Where-Object {
+                  $_.Name -notlike "localhost*" -and
+                  $_.LastWriteTime -ge $since -and
+                  $_.Extension -eq ".log"
+                } | Sort-Object LastWriteTime
+
+              if (!$beejLogs) {
+                Write-Warning "No BEEJ logs modified in last 24 hours for $beejApp"
+                "No logs modified in the last 24 hours. Latest files on server:" |
+                  Out-File (Join-Path $destDir "NO_RECENT_LOGS.txt")
+
+                Get-ChildItem $sourceDir -File -ErrorAction SilentlyContinue |
+                  Sort-Object LastWriteTime -Descending |
+                  Select-Object -First 10 FullName, LastWriteTime, Length |
+                  Format-Table -AutoSize | Out-String |
+                  Add-Content (Join-Path $destDir "NO_RECENT_LOGS.txt")
+                continue
+              }
+
+              foreach ($logFile in $beejLogs) {
+                $targetFile = Join-Path $destDir $logFile.Name
+                Write-Host "Collecting BEEJ log: $($logFile.FullName) | LastWriteTime=$($logFile.LastWriteTime)"
+
+                # For BEEJ application logs, copy the complete file.
+                # This avoids dropping JSON logs or startup lines whose timestamp format differs.
+                Copy-Item $logFile.FullName $targetFile -Force
+              }
             }
 
-            $beejLogs = Get-ChildItem $sourceDir -File -ErrorAction SilentlyContinue |
-              Where-Object {
-                $_.Name -notlike "localhost*" -and
-                $_.LastWriteTime -ge $since -and
-                $_.Extension -eq ".log"
-              } | Sort-Object LastWriteTime
-
-            if (!$beejLogs) {
-              Write-Warning "No BEEJ logs modified in last 24 hours for $beejApp"
-              "No logs modified in the last 24 hours. Latest files on server:" |
-                Out-File (Join-Path $destDir "NO_RECENT_LOGS.txt")
-
-              Get-ChildItem $sourceDir -File -ErrorAction SilentlyContinue |
-                Sort-Object LastWriteTime -Descending |
-                Select-Object -First 10 FullName, LastWriteTime, Length |
-                Format-Table -AutoSize | Out-String |
-                Add-Content (Join-Path $destDir "NO_RECENT_LOGS.txt")
-              continue
-            }
-
-            foreach ($logFile in $beejLogs) {
-              $targetFile = Join-Path $destDir $logFile.Name
-              Write-Host "Collecting BEEJ log: $($logFile.FullName) | LastWriteTime=$($logFile.LastWriteTime)"
-
-              # For BEEJ application logs, copy the complete file.
-              # This avoids dropping JSON logs or startup lines whose timestamp format differs.
-              Copy-Item $logFile.FullName $targetFile -Force
-            }
           }
 
           Write-Host "Copying collected logs to artifact staging directory..."
@@ -311,13 +326,13 @@ stages:
         rootFolderOrFile: '$(artifactLogsRoot)'
         includeRootFolder: false
         archiveType: 'zip'
-        archiveFile: '$(Build.ArtifactStagingDirectory)\staging-server-logs-$(Build.BuildId).zip'
+        archiveFile: '$(Build.ArtifactStagingDirectory)\staging-${{ parameters.project }}-logs-$(Build.BuildId).zip'
         replaceExistingArchive: true
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Staging Server Logs'
       inputs:
-        PathtoPublish: '$(Build.ArtifactStagingDirectory)\staging-server-logs-$(Build.BuildId).zip'
-        ArtifactName: 'staging-server-logs'
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)\staging-${{ parameters.project }}-logs-$(Build.BuildId).zip'
+        ArtifactName: 'staging-${{ parameters.project }}-logs'
         publishLocation: 'Container'
     - task: PowerShell@2
       displayName: 'Clean Temporary Server Logs'
