@@ -72,6 +72,7 @@ import com.mapit.sup.trade.entity.ProductSupplierAttribute;
 import com.mapit.sup.trade.entity.ProductSupplierMapping;
 import com.mapit.sup.trade.entity.Requirement;
 import com.mapit.sup.trade.entity.ShgSrlmMemberActivity;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.repository.ActivityCategoryRepository;
 import com.mapit.sup.trade.repository.ActivityListRepository;
@@ -82,6 +83,7 @@ import com.mapit.sup.trade.repository.ProductSupplierAttributeRepository;
 import com.mapit.sup.trade.repository.RequirementryRepository;
 import com.mapit.sup.trade.repository.SupplierProductMappingRepository;
 import com.mapit.sup.trade.service.MpMartService;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
 import com.mapit.sup.util.SUPUtil;
 
@@ -129,6 +131,10 @@ public class MpMartServiceImpl implements MpMartService {
 	ActivityCategoryRepository activityCategoryRepository;
 	@Autowired
 	SendWhatsappMessageNotifications sendWhatsappMessageNotifications;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
+
 	@Autowired
 	ShgRegistrationDetailsRepository shgRegistrationDetailsRepository;
 	
@@ -430,31 +436,73 @@ public class MpMartServiceImpl implements MpMartService {
 
 					else if (role.equalsIgnoreCase("STATE")) {
 						shg.setRemarkByState(approveRemark);
-						//*************SHG Product Published whatsapp******************
+						//*************SHG Product Published whatsapp + SMS******************
 						if ("7".equals(shg.getStatusCode())) {
 						SHGRegistrationDetails srlmshg =shgRegistrationDetailsRepository.findByShgGroupCode(shg.getSupplierId());
-						String mobileNo=srlmshg.getMobileNo();
+						String mobileNo=srlmshg != null ? srlmshg.getMobileNo() : null;
 						String userName="SHG"+shg.getSupplierId();
-						String productName=shg.getProductMaster().getProductName();
+						String productName=shg.getProductMaster() != null ? shg.getProductMaster().getProductName() : "";
 						 logger.info("sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
 								    WhatsappEvent.SHG_PRODUCT_PUBLISHED,
 								    "en",
 								    mobileNo,
 								    Arrays.asList(userName,productName)
 								);
-						 sendWhatsappMessageNotifications.sendWhatsappMessage(
-								 
-								 
+						 try {
+							 sendWhatsappMessageNotifications.sendWhatsappMessage(
 							        WhatsappEvent.SHG_PRODUCT_PUBLISHED,
-							        "en", //language code
+							        "en",
 							        mobileNo,
 							        Arrays.asList(userName,productName)
 							);
+						 } catch (Exception waEx) {
+							 logger.error("Failed WhatsApp SHG_PRODUCT_PUBLISHED for mappingId={}", shg.getId(), waEx);
+						 }
+						 try {
+							 if (StringUtils.isNotBlank(mobileNo)) {
+								 sendSmsMessageNotifications.sendSmsMessage(
+										 SmsEvent.SHG_PRODUCT_PUBLISHED,
+										 "en",
+										 mobileNo,
+										 Arrays.asList(userName, productName != null ? productName : ""));
+							 }
+						 } catch (Exception smsEx) {
+							 logger.error("Failed SMS SHG_PRODUCT_PUBLISHED for mappingId={}", shg.getId(), smsEx);
+						 }
 						}
 						//****************************************************************
 					}
 
 					supplierProductMappingRepository.save(shg);
+
+					// Reject SMS at block / district / state
+					if ("1".equals(decision) || "3".equals(decision) || "5".equals(decision)) {
+						try {
+							SHGRegistrationDetails srlmshg =
+									shgRegistrationDetailsRepository.findByShgGroupCode(shg.getSupplierId());
+							String mobileNo = srlmshg != null ? srlmshg.getMobileNo() : null;
+							String productName = shg.getProductMaster() != null
+									? shg.getProductMaster().getProductName()
+									: "";
+							String levelLabel = "Block";
+							if ("3".equals(decision)) {
+								levelLabel = "District";
+							} else if ("5".equals(decision)) {
+								levelLabel = "State";
+							}
+							if (StringUtils.isNotBlank(mobileNo)) {
+								sendSmsMessageNotifications.sendSmsMessage(
+										SmsEvent.SHG_PRODUCT_MAPPING_REJECTED,
+										"en",
+										mobileNo,
+										Arrays.asList(
+												productName != null ? productName : "",
+												levelLabel));
+							}
+						} catch (Exception smsEx) {
+							logger.error("Failed SMS SHG_PRODUCT_MAPPING_REJECTED for mappingId={}", shg.getId(), smsEx);
+						}
+					}
 				}
 
 			}

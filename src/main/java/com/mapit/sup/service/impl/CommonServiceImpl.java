@@ -103,6 +103,7 @@ import com.mapit.sup.trade.entity.ActivityCategory;
 import com.mapit.sup.trade.entity.ActivityListEntity;
 import com.mapit.sup.trade.entity.ActivitySubCategory;
 import com.mapit.sup.trade.entity.ProductSupplierMapping;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.repository.ActivityCategoryRepository;
 import com.mapit.sup.trade.repository.ActivityListRepository;
@@ -112,6 +113,7 @@ import com.mapit.sup.trade.repository.CustomerRepository;
 import com.mapit.sup.trade.repository.SellerRepository;
 import com.mapit.sup.trade.repository.SupplierProductMappingRepository;
 import com.mapit.sup.trade.service.ReportService;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
 import com.mapit.sup.util.CertificateUtil;
 import com.mapit.sup.util.LoggedInUserDetailsUtill;
@@ -148,6 +150,9 @@ public class CommonServiceImpl implements CommonService {
 	
 	@Autowired
 	private SendWhatsappMessageNotifications sendWhatsappMessageNotifications;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 
 	/*
 	 * @Autowired SchoolUniformColorRepository schoolUniformColorRepository;
@@ -437,6 +442,13 @@ public class CommonServiceImpl implements CommonService {
             mobileNo,
             Arrays.asList(name)
         );
+
+        sendSmsMessageNotifications.sendSmsMessage(
+            SmsEvent.CHANGE_PROFILE,
+            "en",
+            mobileNo,
+            Arrays.asList(name != null ? name : "")
+        );
 		
 		return null;
 	}
@@ -492,6 +504,11 @@ public class CommonServiceImpl implements CommonService {
 	
 	@Override
 	public void generateAndSendOTPMobile(String mobileNo) throws SUPBusinessException {
+		generateAndSendOTPMobile(mobileNo, SmsEvent.OTP);
+	}
+
+	@Override
+	public void generateAndSendOTPMobile(String mobileNo, SmsEvent event) throws SUPBusinessException {
 
 	    char[] ch = { '1','2','3','4','5','6','7','8','9' };
 	    String otp = RandomStringUtils.random(6, 0, ch.length, false, false, ch);
@@ -507,40 +524,49 @@ public class CommonServiceImpl implements CommonService {
 	        otpToSend = otp;
 	    }
 
-	    new Thread(() -> {
-	        try {
-	            notificationService.sendOtpNotificationMobileNo(mobileNo, otpToSend);
-	        } catch (Exception e) {
-	        }
-	    }).start();
+	    SmsEvent smsEvent = event != null ? event : SmsEvent.OTP;
+	    try {
+	        sendSmsMessageNotifications.sendSmsMessage(
+	                smsEvent, "en", mobileNo, List.of(otpToSend));
+	    } catch (Exception e) {
+	    }
 	}
 
 	//*************************sendotp and return otp*********************************
 	@Override
 	public String generateAndSendOTPMobileNumber(String mobileNo) throws SUPBusinessException {
+		return generateAndSendOTPMobileNumber(mobileNo, SmsEvent.OTP);
+	}
+
+	@Override
+	public String generateAndSendOTPMobileNumber(String mobileNo, SmsEvent event) throws SUPBusinessException {
 
 	    char[] ch = { '1','2','3','4','5','6','7','8','9' };
 	    String otp = RandomStringUtils.random(4, 0, ch.length, false, false, ch);
 
 	    String testFlag = smsStagingFlag;
+	    final String otpToSend;
 
 	    if (StringUtils.isNotBlank(testFlag) 
 	            && StringUtils.equals(testFlag, Constants.TRUE.toString())) {
-	        saveOrUpdateOtp(mobileNo, 111);
-	        //otp = "111"; // ensure consistency in test mode
+	        saveOrUpdateOtp(mobileNo, 1804);
+	        otpToSend = "1804";
 	    } else {
 	        saveOrUpdateOtp(mobileNo, Integer.parseInt(otp));
+	        otpToSend = otp;
 	    }
 
-	    new Thread(() -> {
-	        try {
-	            notificationService.sendOtpNotificationMobileNo(mobileNo, otp);
-	        } catch (Exception e) {
-	            // log error
-	        }
-	    }).start();
+//	    SmsEvent smsEvent = event != null ? event : SmsEvent.OTP;
+	    SmsEvent smsEvent = event != null ? event : SmsEvent.LOGIN_OTP;// login with otp 
+	    
+	    try {
+	        sendSmsMessageNotifications.sendSmsMessage(
+	                smsEvent, "en", mobileNo, List.of(otpToSend));
+	    } catch (Exception e) {
+	        // log error
+	    }
 
-	    return otp;   //RETURN OTP
+	    return otpToSend;
 	}
 
 	
@@ -549,7 +575,8 @@ public class CommonServiceImpl implements CommonService {
 	public void customerRegistrationSuccessSMS(String mobileNo, String userName) {
 
 			try {
-				notificationService.sendSuccessSMSUserRegistration(mobileNo, userName);
+				sendSmsMessageNotifications.sendSmsMessage(
+						SmsEvent.USER_REGISTRATION_SUCCESSFUL, "en", mobileNo, List.of(userName));
 			} catch (Exception e) {
 
 			}
@@ -561,7 +588,8 @@ public class CommonServiceImpl implements CommonService {
 		public void customerOrderConfirmationSuccessSMS(String mobileNo, String userName, String orderId) {
 
 				try {
-					notificationService.sendSuccessSMSCustomerOrderConfirmation(mobileNo, userName, orderId);
+					sendSmsMessageNotifications.sendSmsMessage(
+							SmsEvent.ORDER_PLACED, "en", mobileNo, List.of(userName, orderId));
 				} catch (Exception e) {
 
 				}
@@ -573,7 +601,8 @@ public class CommonServiceImpl implements CommonService {
 		public void customerOrderFullCancellationSMS(String mobileNo, String userName, String orderId) {
 
 				try {
-					notificationService.sendSMSCustomerOrderFullCancellation(mobileNo, userName, orderId);
+					sendSmsMessageNotifications.sendSmsMessage(
+							SmsEvent.ORDER_CANCELLED, "en", mobileNo, List.of(userName, orderId));
 				} catch (Exception e) {
 
 				}
@@ -2043,6 +2072,11 @@ public class CommonServiceImpl implements CommonService {
 
 	@Override
 	public String generateAndSendOTPMobile(Users userEntity) {
+		return generateAndSendOTPMobile(userEntity, SmsEvent.OTP);
+	}
+
+	@Override
+	public String generateAndSendOTPMobile(Users userEntity, SmsEvent event) {
 		// String randomPassword = RandomStringUtils.randomAlphanumeric(6);
 		char[] ch = { '1', '2', '3', '4', '5', '6', '7', '8', '9' };
 		//String otp = RandomStringUtils.random(6, 0, ch.length, false, false, ch);
@@ -2070,9 +2104,11 @@ public class CommonServiceImpl implements CommonService {
 			userEntity.setVerificationRandomString(password);
 			userRepository.save(userEntity);
 
+			SmsEvent smsEvent = event != null ? event : SmsEvent.OTP;
 			try {
-				notificationService.sendOtpNotificationMobileNo(userEntity.getMobileNo(), otp);
-			} catch (SUPBusinessException e) {
+				sendSmsMessageNotifications.sendSmsMessage(
+						smsEvent, "en", userEntity.getMobileNo(), List.of(otp));
+			} catch (Exception e) {
 				
 				e.printStackTrace();
 			}

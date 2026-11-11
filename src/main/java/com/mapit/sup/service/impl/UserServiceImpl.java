@@ -37,6 +37,7 @@ import com.mapit.sup.service.NotificationService;
 import com.mapit.sup.service.UserService;
 import com.mapit.sup.trade.dto.DistrictActiveUserStats;
 import com.mapit.sup.trade.entity.UserPasswordHistory;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.repository.UserPasswordHistoryRepository;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
@@ -198,12 +199,13 @@ public class UserServiceImpl implements UserService {
 
 	        userRepository.save(userEntity);
 
-	        notificationService.sendPasswordResetNotification(
-	                userEntity.getEmailId(),
-	                userEntity.getMobileNo(),
-	                password,
-	                userEntity.getUsername()
-	        );
+	        // commented because sendin login otp message again after successful login with otp 
+//	        notificationService.sendPasswordResetNotification(
+//	                userEntity.getEmailId(),
+//	                userEntity.getMobileNo(),
+//	                password,
+//	                userEntity.getUsername()
+//	        );
 
 	    } catch (Exception e) {
 
@@ -655,7 +657,8 @@ public class UserServiceImpl implements UserService {
 	            System.out.println("Forgot password OTP for mobile = " + mobileNo);
 	            System.out.println("Selected User = " + user.getUsername());
 
-	            String otp = commonService.generateAndSendOTPMobileNumber(mobileNo);
+	            // UI Login with OTP (/loginwithotp) → LOGIN_OTP
+	            String otp = commonService.generateAndSendOTPMobileNumber(mobileNo, SmsEvent.LOGIN_OTP);
 
 	            response.put("flag", true);
 	            response.put("status", true);
@@ -733,9 +736,10 @@ public class UserServiceImpl implements UserService {
 	                        .body(response);
 	            }
 
-	            // ---------------- OTP GENERATE ----------------
+	            // ---------------- OTP GENERATE + SMS ----------------
+	            // UI Forgot Password (/forgotpassword) → FORGOT_PASSWORD_OTP
 
-	            String otp = commonService.generateAndSendOTPMobile(user);
+	            String otp = commonService.generateAndSendOTPMobile(user, SmsEvent.FORGOT_PASSWORD_OTP);
 
 	            // ---------------- WHATSAPP SEND ----------------
 	            // optional fail-safe

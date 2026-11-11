@@ -24,6 +24,11 @@ import org.springframework.stereotype.Service;
 
 import com.mapit.sup.bean.SMSBean;
 import com.mapit.sup.exception.SUPBusinessException;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+import java.security.cert.X509Certificate;
 
 
 @Service
@@ -120,6 +125,7 @@ public class SMSServiceImpl {
 			// --------------------------------------------------
 			// CREATE URL
 			// --------------------------------------------------
+			//trustAllCertificates();
 			URL smscUrl = new URL(resendUrl);
 			// --------------------------------------------------
 			// OPEN CONNECTION
@@ -312,4 +318,30 @@ public class SMSServiceImpl {
 		}
 		return sb.toString();
 	}
+	// for local sms testing bypass certificate issue
+//	private void trustAllCertificates() {
+//	    try {
+//	        TrustManager[] trustAllCerts = new TrustManager[] {
+//	            new X509TrustManager() {
+//	                public X509Certificate[] getAcceptedIssuers() {
+//	                    return null;
+//	                }
+//	                public void checkClientTrusted(X509Certificate[] certs, String authType) {
+//	                }
+//	                public void checkServerTrusted(X509Certificate[] certs, String authType) {
+//	                }
+//	            }
+//	        };
+//
+//	        SSLContext sc = SSLContext.getInstance("TLS");
+//	        sc.init(null, trustAllCerts, new java.security.SecureRandom());
+//	        HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+//	        
+//	        // HostnameVerifier ko bhi bypass karne ke liye (agar domain name mismatch ho)
+//	        HttpsURLConnection.setDefaultHostnameVerifier((hostname, session) -> true);
+//	        
+//	    } catch (Exception e) {
+//	        logger.error("[SMS DEBUG] Failed to initialize trust all certificates", e);
+//	    }
+//	}
 }
