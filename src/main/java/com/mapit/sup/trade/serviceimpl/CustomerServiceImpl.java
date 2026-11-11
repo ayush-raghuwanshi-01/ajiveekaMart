@@ -38,9 +38,11 @@ import com.mapit.sup.trade.bean.CustomerBean;
 import com.mapit.sup.trade.dao.MpMartDAO;
 import com.mapit.sup.trade.dto.OrderCustomerReportDTO;
 import com.mapit.sup.trade.entity.Customer;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.repository.CustomerRepository;
 import com.mapit.sup.trade.service.CustomerService;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -78,6 +80,9 @@ public class CustomerServiceImpl implements CustomerService {
 
 	@Autowired
 	private SendWhatsappMessageNotifications sendWhatsappMessageNotifications;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 
 
 
@@ -407,6 +412,13 @@ public class CustomerServiceImpl implements CustomerService {
 	            "en",
 	            mobileNo,
 	            Arrays.asList(userName)
+	        );
+
+	        sendSmsMessageNotifications.sendSmsMessage(
+	            SmsEvent.CHANGE_PROFILE,
+	            "en",
+	            mobileNo,
+	            Arrays.asList(userName != null ? userName : "")
 	        );
 	        
 	        return "Success";

@@ -2,6 +2,7 @@ package com.mapit.sup.service.impl;
 
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -18,8 +19,9 @@ import com.mapit.sup.entity.Users;
 import com.mapit.sup.repository.Login2faOtpRepository;
 import com.mapit.sup.repository.UserRepository;
 import com.mapit.sup.service.Login2faService;
-import com.mapit.sup.service.NotificationService;
 import com.mapit.sup.service.UserService;
+import com.mapit.sup.trade.enums.SmsEvent;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 
 @Service
 public class Login2faServiceImpl implements Login2faService {
@@ -41,7 +43,7 @@ public class Login2faServiceImpl implements Login2faService {
 	private Login2faOtpRepository login2faOtpRepository;
 
 	@Autowired
-	private NotificationService notificationService;
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 
 	@Autowired
 	private UserService userService;
@@ -196,13 +198,15 @@ public class Login2faServiceImpl implements Login2faService {
 	}
 
 	private void sendSmsAsync(String mobileNo, String otp) {
-		new Thread(() -> {
-			try {
-				notificationService.sendOtpNotificationMobileNo(mobileNo, otp);
-			} catch (Exception e) {
-				logger.error("[2FA] Failed to send OTP SMS to mobile ending ...{}",
-						mobileNo.length() > 4 ? mobileNo.substring(mobileNo.length() - 4) : "****", e);
-			}
-		}).start();
+		try {
+			sendSmsMessageNotifications.sendSmsMessage(
+					SmsEvent.OTP,
+					"en",
+					mobileNo,
+					List.of(otp));
+		} catch (Exception e) {
+			logger.error("[2FA] Failed to send OTP SMS to mobile ending ...{}",
+					mobileNo != null && mobileNo.length() > 4 ? mobileNo.substring(mobileNo.length() - 4) : "****", e);
+		}
 	}
 }

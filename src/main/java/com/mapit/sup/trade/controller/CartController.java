@@ -50,6 +50,7 @@ import com.mapit.sup.trade.entity.Customer;
 import com.mapit.sup.trade.entity.Inventory;
 import com.mapit.sup.trade.entity.Order;
 import com.mapit.sup.trade.entity.OrderItem;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.exception.BadRequestException;
 import com.mapit.sup.trade.repository.CartRepository;
@@ -61,6 +62,7 @@ import com.mapit.sup.trade.service.CustomerService;
 import com.mapit.sup.trade.service.InventoryService;
 import com.mapit.sup.trade.service.InvoiceService;
 import com.mapit.sup.trade.service.OrderService;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
 import com.mapit.sup.util.SUPUtil;
 
@@ -103,6 +105,9 @@ public class CartController {
 	
 	@Autowired
 	private SendWhatsappMessageNotifications sendWhatsappMessageNotifications;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 	
 	@Autowired
     private CustomerRepository customerRepository;
@@ -443,8 +448,8 @@ public class CartController {
 						 logger.info("userName: {}", userName);
 						 logger.info("orderNo: {}", orderNo);
 						 
-						 //FIXME - uncomment me
-						 //commonService.customerOrderConfirmationSuccessSMS( mobileNo, userName, orderNo);
+						 sendSmsMessageNotifications.sendSmsMessage(
+									SmsEvent.ORDER_PLACED, "en", mobileNo, List.of(userName, orderNo));
                    //*********success whatsapp msg************************
 						 logger.info(
 								    "sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
@@ -453,14 +458,28 @@ public class CartController {
 								    mobileNo,
 								    Arrays.asList(userName, orderNo)
 								);
-						 sendWhatsappMessageNotifications.sendWhatsappMessage(
-								 
-								 
+						 try {
+							 sendWhatsappMessageNotifications.sendWhatsappMessage(
 							        WhatsappEvent.ORDER_PLACED,
 							        "en", //language code
 							        mobileNo,
 							        Arrays.asList(userName,orderNo)
 							);
+						 } catch (Exception waEx) {
+							 logger.error("Failed WhatsApp ORDER_PLACED for COD orderId={}", order.getOrderId(), waEx);
+						 }
+
+						 try {
+							 sendSmsMessageNotifications.sendSmsMessage(
+									 SmsEvent.COD_CONFIRMATION,
+									 "en",
+									 mobileNo,
+									 Arrays.asList(
+											 userName != null ? userName : "",
+											 orderNo != null ? orderNo : ""));
+						 } catch (Exception smsEx) {
+							 logger.error("Failed SMS COD_CONFIRMATION for orderId={}", order.getOrderId(), smsEx);
+						 }
 					 }
 				 }
 
@@ -583,12 +602,15 @@ System.out.println("user.getId() --->"+user.getId());
 						 String mobileNo = cxBean.get().getMobileNo();
 						 String userName = cxBean.get().getFirstName();
 						 String orderNo = String.valueOf(order.getOrderId());
+						 String orderNumber = order.getOrderNumber() != null
+								 ? String.valueOf(order.getOrderNumber())
+								 : "";
 						 logger.info("mob: {}", mobileNo);
 						 logger.info("userName: {}", userName);
 						 logger.info("orderNo: {}", orderNo);
 						 
-						 //FIXME - uncomment me
-						 //commonService.customerOrderConfirmationSuccessSMS( mobileNo, userName, orderNo);
+						 sendSmsMessageNotifications.sendSmsMessage(
+									SmsEvent.ORDER_PLACED, "en", mobileNo, List.of(userName, orderNo));
                    //*********success whatsapp msg************************
 						 logger.info(
 								    "sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
@@ -597,14 +619,28 @@ System.out.println("user.getId() --->"+user.getId());
 								    mobileNo,
 								    Arrays.asList(userName, orderNo)
 								);
-						 sendWhatsappMessageNotifications.sendWhatsappMessage(
-								 
-								 
+						 try {
+							 sendWhatsappMessageNotifications.sendWhatsappMessage(
 							        WhatsappEvent.ORDER_PLACED,
 							        "en", //language code
 							        mobileNo,
 							        Arrays.asList(userName,orderNo)
 							);
+						 } catch (Exception waEx) {
+							 logger.error("Failed WhatsApp ORDER_PLACED for buyNow COD orderId={}", order.getOrderId(), waEx);
+						 }
+
+						 try {
+							 sendSmsMessageNotifications.sendSmsMessage(
+									 SmsEvent.COD_CONFIRMATION,
+									 "en",
+									 mobileNo,
+									 Arrays.asList(
+											 userName != null ? userName : "",
+											 orderNumber));
+						 } catch (Exception smsEx) {
+							 logger.error("Failed SMS COD_CONFIRMATION for buyNow orderId={}", order.getOrderId(), smsEx);
+						 }
 					 }
 				 }
 

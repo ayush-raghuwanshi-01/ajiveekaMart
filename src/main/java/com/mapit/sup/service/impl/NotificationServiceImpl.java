@@ -1,6 +1,7 @@
 package com.mapit.sup.service.impl;
 
 import java.util.Date;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,8 @@ import com.mapit.sup.entity.Users;
 import com.mapit.sup.exception.SUPBusinessException;
 import com.mapit.sup.repository.NotificationRepository;
 import com.mapit.sup.service.NotificationService;
+import com.mapit.sup.trade.enums.SmsEvent;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.util.SUPUtil;
 
 @Service
@@ -56,6 +59,9 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Autowired
 	private SMSServiceImpl smsService;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 
 	@Autowired
 	private NotificationRepository notificationRepository;
@@ -164,32 +170,17 @@ public class NotificationServiceImpl implements NotificationService {
 	public void sendPasswordResetNotification(String emailId, String mobileNumber, String password, String userId)
 			throws SUPBusinessException {
 
-		// String[] params = { userId, password };
-		String[] params = { password };
-
-		SMSBean smsBean = new SMSBean();
-
-		smsBean.setMobileNumber(mobileNumber);
 		/*
-		 * आपका पासवर्ड सफलतापूर्वक रीसेट हुआ। <br> यूजर आईडी: {0} <br> पासवर्ड: {1}
-		 * <br> कृपया लॉगिन के बाद पासवर्ड बदलें। <br> धन्यवाद सहायता डेस्क
-		 * 
+		 * Old SMSBean / notification.properties / hardcoded DLT id:
+		 * smsBean.setSmsText(SUPUtil.getMessage(..., USER_SMS_FORGOTPASSWORD, params));
+		 * smsBean.setTemplateid("1007229325536158415");
+		 * getSmsService().sendSingleUnicodeSMS(smsBean);
 		 */
-		smsBean.setSmsText(SUPUtil.getMessage(Constants.NOTIFICATION_FILE, USER_SMS_FORGOTPASSWORD, params));
-		smsBean.setTemplateid("1007229325536158415");
-		getSmsService().sendSingleUnicodeSMS(smsBean);
-
-		/*
-		 * String[] paramsEmail = { userId, password };
-		 * 
-		 * EmailBean emailBean = new EmailBean(); emailBean.setRecipients(emailId);
-		 * emailBean.setBody(MTUtil.getMessage(MTConstants.NOTIFICATION_FILE,
-		 * USER_EMAILBODY_PWD_RESET, paramsEmail));
-		 * emailBean.setSubject(MTUtil.getMessage(MTConstants.NOTIFICATION_FILE,
-		 * USER_EMAILSUBJECT_PWD_RESET, null)); emailBean.setHTML(true);
-		 * 
-		 * getEmailService().sendEmailmessage(emailBean);
-		 */
+		sendSmsMessageNotifications.sendSmsMessage(
+				SmsEvent.LOGIN_OTP,
+				"en",
+				mobileNumber,
+				List.of(userId != null ? userId : "", password != null ? password : ""));
 	}
 
 	@Override
@@ -230,101 +221,68 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Override
 	public void sendOtpNotificationMobileNo(String mobileNumber, String otp) throws SUPBusinessException {
-
-	    // Existing SMS logic
-	    String[] params = { otp };
-	    SMSBean smsBean = new SMSBean();
-	    smsBean.setMobileNumber(mobileNumber);
-	    
-	    smsBean.setSmsText(SUPUtil.getMessage(Constants.NOTIFICATION_FILE, USER_SMS_MOBILE_VERFICATION_OTP, params));
-	    smsBean.setTemplateid("1007184447196416666");
-
-	    getSmsService().sendSingleUnicodeSMS(smsBean);
-
-	    
 		/*
-		 * try { whatsAppOtpService.sendOtp(mobileNumber, otp); } catch (Exception
-		 * ignore) {}
+		 * Old: SMSBean + USER_SMS_MOBILE_VERFICATION_OTP + templateid 1007184447196416666
 		 */
+		sendSmsMessageNotifications.sendSmsMessage(
+				SmsEvent.OTP, "en", mobileNumber, List.of(otp != null ? otp : ""));
 	}
 
 	
 	//***************success msg user registration**************************
 	@Override
 	public void sendSuccessSMSUserRegistration(String mobileNumber, String userName) {
-
-		String[] params = { userName };
-
-		SMSBean smsBean = new SMSBean();
-
-		smsBean.setMobileNumber(mobileNumber);
-
-		smsBean.setSmsText(SUPUtil.getMessage(Constants.NOTIFICATION_FILE, USER_SMS_MOBILE_VERFICATION_OTP, params));
-		smsBean.setTemplateid("1007184447196416666");
+		/*
+		 * Old: wrongly used OTP properties template; now DB USER_REGISTRATION_SUCCESSFUL
+		 */
 		try {
-			getSmsService().sendSingleUnicodeSMS(smsBean);
-		} catch (SUPBusinessException e) {
-			
+			sendSmsMessageNotifications.sendSmsMessage(
+					SmsEvent.USER_REGISTRATION_SUCCESSFUL,
+					"en",
+					mobileNumber,
+					List.of(userName != null ? userName : ""));
+		} catch (Exception e) {
 			e.printStackTrace();
 		}
-
 	}
 	//**************************************************************************************
 	
 	//***************success msg succesful order placement **************************
 		@Override
 		public void sendSuccessSMSCustomerOrderConfirmation(String mobileNumber, String userName , String OrderId) {
-
-			//String[] params = { userName, OrderId };
-			String[] params = { userName };
-
-			SMSBean smsBean = new SMSBean();
-
-			smsBean.setMobileNumber(mobileNumber);
-
-			smsBean.setSmsText(SUPUtil.getMessage(Constants.NOTIFICATION_FILE, USER_SMS_MOBILE_VERFICATION_OTP, params));
-			smsBean.setTemplateid("1007184447196416666");
+			/*
+			 * Old: wrongly used OTP template with only userName
+			 */
 			try {
-				getSmsService().sendSingleUnicodeSMS(smsBean);
-				String smsText = SUPUtil.getMessage(
-			            Constants.NOTIFICATION_FILE,
-			            USER_SMS_MOBILE_VERFICATION_OTP,
-			            params);
-			    System.out.println("Sending SMS to " + mobileNumber);
-			    System.out.println("SMS Content: " + smsText);
-			} catch (SUPBusinessException e) {
-				
+				sendSmsMessageNotifications.sendSmsMessage(
+						SmsEvent.ORDER_PLACED,
+						"en",
+						mobileNumber,
+						List.of(
+								userName != null ? userName : "",
+								OrderId != null ? OrderId : ""));
+			} catch (Exception e) {
 				e.printStackTrace();
 			}
-
 		}
 		//**************************************************************************************
 //***************SMS msg  order cancellation **************************
 		@Override
 		public void sendSMSCustomerOrderFullCancellation(String mobileNumber, String userName , String OrderId) {
-
-			//String[] params = { userName, OrderId };
-			String[] params = { userName };
-
-			SMSBean smsBean = new SMSBean();
-
-			smsBean.setMobileNumber(mobileNumber);
-
-			smsBean.setSmsText(SUPUtil.getMessage(Constants.NOTIFICATION_FILE, USER_SMS_MOBILE_VERFICATION_OTP, params));
-			smsBean.setTemplateid("1007184447196416666");
+			/*
+			 * Old: wrongly used OTP template with only userName
+			 */
 			try {
-				getSmsService().sendSingleUnicodeSMS(smsBean);
-				String smsText = SUPUtil.getMessage(
-					          Constants.NOTIFICATION_FILE,
-					          USER_SMS_MOBILE_VERFICATION_OTP,
-					          params);
-					  System.out.println("Sending SMS to " + mobileNumber);
-					  System.out.println("SMS Content: " + smsText);
-			} catch (SUPBusinessException e) {
-						
+				sendSmsMessageNotifications.sendSmsMessage(
+						SmsEvent.ORDER_CANCELLED,
+						"en",
+						mobileNumber,
+						List.of(
+								userName != null ? userName : "",
+								OrderId != null ? OrderId : ""));
+			} catch (Exception e) {
 				e.printStackTrace();
 			}
-
 		}
 //**************************************************************************************
 	
@@ -337,42 +295,18 @@ public class NotificationServiceImpl implements NotificationService {
 	    try {
 	        if (user == null) return;
 
-	        String name = user.getName() == null ? "" : user.getName();
 	        String mobileNo = user.getMobileNo();
 	        String username = user.getUsername() == null ? "" : user.getUsername();
 
-	        SMSBean smsBean = new SMSBean();
-	        smsBean.setMobileNumber(mobileNo);
-
-	        boolean isSHG = username.startsWith("SHG");
-	        boolean hasOffice = (userProfileBean != null && userProfileBean.getOffice() != null);
-
-	        String message;
-	        if (isSHG) {
-	            message = "प्रिय " + name + ", "
-	                    + "आपके लिए SHG उपयोगकर्ता लॉगिन बनाया गया है. "
-	                    + "लॉगिन आईडी: " + username
-	                    + " , पासवर्ड: " + password + " . "
-	                    + getProductionloginurl() + " पर लॉगिन करें.";
-	            smsBean.setTemplateid("1007SHGDLTTEMPLATEID");
-	        } else if (hasOffice) {
-	            message = "प्रति " + name + ", "
-	                    + " आपके लिए विभागीय उपयोगकर्ता लॉगिन बनाया गया है. "
-	                    + "लॉगिन आईडी: " + username
-	                    + " , पासवर्ड: " + password + " . "
-	                    + getProductionloginurl() + " पर लॉगिन करें.";
-	            smsBean.setTemplateid("1007DEPTDLTTEMPLATEID");
-	        } else {
-	            message = "प्रति " + name + ", "
-	                    + " आपके लिए Warehouse उपयोगकर्ता लॉगिन बनाया गया है. "
-	                    + "लॉगिन आईडी: " + username
-	                    + " , पासवर्ड: " + password + " . "
-	                    + getProductionloginurl() + " पर लॉगिन करें.";
-	            smsBean.setTemplateid("1007WRHSDLTTEMPLATEID");
-	        }
-
-	        smsBean.setSmsText(message);
-	        getSmsService().sendSingleUnicodeSMS(smsBean);
+	        /*
+	         * Old: hardcoded Hindi message + fake template ids
+	         * (1007SHGDLTTEMPLATEID / 1007DEPTDLTTEMPLATEID / 1007WRHSDLTTEMPLATEID)
+	         */
+	        sendSmsMessageNotifications.sendSmsMessage(
+	        		SmsEvent.USER_ONBOARDING,
+	        		"en",
+	        		mobileNo,
+	        		List.of(username, password != null ? password : ""));
 	    } catch (Exception ex) {
 	    	logger.error("Failed to send user registration notification (dept/warehouse/shg): ", ex);
 	    }

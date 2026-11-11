@@ -34,6 +34,7 @@ import com.mapit.sup.trade.entity.OrderItem;
 import com.mapit.sup.trade.entity.OrderItemStatus;
 import com.mapit.sup.trade.entity.OrderStatus;
 import com.mapit.sup.trade.entity.OrderStatusHistory;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.exception.ResourceNotFoundException;
 import com.mapit.sup.trade.repository.CartRepository;
@@ -45,6 +46,7 @@ import com.mapit.sup.trade.repository.OrderRepository;
 import com.mapit.sup.trade.repository.OrderStatusHistoryRepository;
 import com.mapit.sup.trade.repository.OrderStatusRepository;
 import com.mapit.sup.trade.service.OrderService;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -80,6 +82,9 @@ public class OrderServiceImpl implements OrderService {
 	
 	@Autowired
 	private SendWhatsappMessageNotifications sendWhatsappMessageNotifications;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 
 	@Autowired
 	private CustomerRepository customerRepository;
@@ -339,12 +344,28 @@ public class OrderServiceImpl implements OrderService {
 		            Arrays.asList(userName, orderItemNameAndId)
 		        );
 
-		        sendWhatsappMessageNotifications.sendWhatsappMessage(
-		            WhatsappEvent.Order_Delivered,
-		            "en",
-		            mobileNo,
-		            Arrays.asList(userName, orderItemNameAndId)
-		        );
+		        try {
+		            sendWhatsappMessageNotifications.sendWhatsappMessage(
+		                WhatsappEvent.Order_Delivered,
+		                "en",
+		                mobileNo,
+		                Arrays.asList(userName, orderItemNameAndId)
+		            );
+		        } catch (Exception waEx) {
+		            logger.error("Failed WhatsApp ORDER_DELIVERED for orderItemId={}", itemId, waEx);
+		        }
+
+		        try {
+		            sendSmsMessageNotifications.sendSmsMessage(
+		                SmsEvent.ORDER_DELIVERED,
+		                "en",
+		                mobileNo,
+		                Arrays.asList(
+		                    userName != null ? userName : "",
+		                    orderItemNameAndId != null ? orderItemNameAndId : ""));
+		        } catch (Exception smsEx) {
+		            logger.error("Failed SMS ORDER_DELIVERED for orderItemId={}", itemId, smsEx);
+		        }
 		    }
 		}
 
@@ -493,6 +514,8 @@ public class OrderServiceImpl implements OrderService {
 			history.setSystemGenerated(false);
 			orderStatusHistoryRepository.save(history);
 			logger.info("Order status history saved | orderId={}", orderId);
+
+		
 
 			// Prepare response
 			dto.setOrderId(order.getOrderId());

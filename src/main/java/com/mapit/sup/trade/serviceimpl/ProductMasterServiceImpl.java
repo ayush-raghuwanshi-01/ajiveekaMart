@@ -4,6 +4,7 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +26,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.mapit.sup.bean.ResponseObject;
 import com.mapit.sup.constants.Constants;
+import com.mapit.sup.entity.SHGRegistrationDetails;
 import com.mapit.sup.exception.SUPBusinessException;
+import com.mapit.sup.repository.ShgRegistrationDetailsRepository;
 import com.mapit.sup.trade.bean.ListBean;
 import com.mapit.sup.trade.bean.ProductMappingBean;
 import com.mapit.sup.trade.bean.ProductMasterBean;
@@ -57,7 +60,9 @@ import com.mapit.sup.trade.repository.ProductMasterRepository;
 import com.mapit.sup.trade.repository.ProductSHGMemberMappingRepository;
 import com.mapit.sup.trade.repository.ProductSupplierAttributeRepository;
 import com.mapit.sup.trade.repository.SupplierProductMappingRepository;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.service.ProductMasterService;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.util.SUPUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -102,6 +107,12 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 
 	@Autowired
 	ActivityListRepository activityListRepository;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
+
+	@Autowired
+	private ShgRegistrationDetailsRepository shgRegistrationDetailsRepository;
 
 	@Override
 	public List<ProductMasterBean> fetchMasterProducts(Long categoryId) {
@@ -641,6 +652,33 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 
 			} catch (Exception e) {
 				return "Error to Save";
+			}
+
+			// First-time SHG product mapping SMS
+			try {
+				String mobile = psmEntityDB.getNotificationMobileNo();
+				if (StringUtils.isBlank(mobile)) {
+					SHGRegistrationDetails shgReg =
+							shgRegistrationDetailsRepository.findByShgGroupCode(groupCode);
+					if (shgReg != null) {
+						mobile = shgReg.getMobileNo();
+					}
+				}
+				String productName = "";
+				Optional<ProductMaster> pmOpt =
+						productMasterRepository.findById(Long.parseLong(productMappingBean.getProductId()));
+				if (pmOpt.isPresent() && pmOpt.get().getProductName() != null) {
+					productName = pmOpt.get().getProductName();
+				}
+				if (StringUtils.isNotBlank(mobile)) {
+					sendSmsMessageNotifications.sendSmsMessage(
+							SmsEvent.SHG_PRODUCT_ADDED,
+							"en",
+							mobile,
+							Collections.singletonList(productName));
+				}
+			} catch (Exception smsEx) {
+				logger.error("Failed to send SHG_PRODUCT_ADDED SMS for groupCode={}", groupCode, smsEx);
 			}
 
 		} // End if

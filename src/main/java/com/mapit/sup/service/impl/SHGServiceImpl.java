@@ -77,11 +77,13 @@ import com.mapit.sup.trade.dto.ShgActivityReport;
 import com.mapit.sup.trade.dto.ShgDashboardSummaryDto;
 import com.mapit.sup.trade.dto.ShgProductSaleDto;
 import com.mapit.sup.trade.entity.FinancialYear;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.repository.FinancialYearRepository;
 import com.mapit.sup.trade.repository.NrlmFetchRepository;
 import com.mapit.sup.trade.repository.OrderRepository;
 import com.mapit.sup.trade.repository.projection.NrlmShgMasterProjection;
 import com.mapit.sup.trade.repository.projection.NrlmShgMemberProjection;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.util.SUPUtil;
 import com.mapit.sup.util.ShgRegistrationStatusUtil;
 import com.mapit.sup.util.ShgRegistrationStatusUtil.Status;
@@ -168,6 +170,9 @@ public class SHGServiceImpl implements SHGService {
 	 */
 	@Autowired
 	NotificationService notificationService;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 	/*
 	 * @Autowired WchSHGRepository wcdShgRepository;
 	 */
@@ -982,6 +987,33 @@ public class SHGServiceImpl implements SHGService {
 		        shg.setModifiedBy(userId.toString());
 		        shg.setModifiedDate(now);
 		        shgRegistrationDetailsRepository.save(shg);
+
+		        // Reject SMS at any level (block / district / state)
+		        if (!isApproved) {
+		            try {
+		                String mobile = shg.getMobileNo();
+		                String shgName = StringUtils.isNotBlank(shg.getShgGroupName())
+		                        ? shg.getShgGroupName()
+		                        : (StringUtils.isNotBlank(shg.getMobileHolderName())
+		                                ? shg.getMobileHolderName()
+		                                : (shgCode != null ? shgCode : ""));
+		                String levelLabel = "Block";
+		                if (demographyTypeId != null && demographyTypeId == 3L) {
+		                    levelLabel = "District";
+		                } else if (demographyTypeId != null && demographyTypeId == 1L) {
+		                    levelLabel = "State";
+		                }
+		                if (StringUtils.isNotBlank(mobile)) {
+		                    sendSmsMessageNotifications.sendSmsMessage(
+		                            SmsEvent.SHG_REGISTRATION_REJECTED,
+		                            "en",
+		                            mobile,
+		                            Arrays.asList(shgName, levelLabel));
+		                }
+		            } catch (Exception smsEx) {
+		                logger.error("Failed to send SHG_REGISTRATION_REJECTED SMS for shgCode={}", shgCode, smsEx);
+		            }
+		        }
 
 		        // 4️ If all three levels approved, update master is_approved = 'Y'
 		        if (Integer.valueOf(1).equals(shg.getIsApprovedByBlock()) &&

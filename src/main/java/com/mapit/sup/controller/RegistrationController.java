@@ -62,8 +62,10 @@ import com.mapit.sup.service.SubDepartmentService;
 import com.mapit.sup.service.UniformOrderService;
 import com.mapit.sup.service.UserService;
 import com.mapit.sup.trade.bean.CustomerBean;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.service.CustomerService;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
 import com.mapit.sup.util.Cypher;
 import com.mapit.sup.util.ShgRegistrationStatusUtil;
@@ -115,6 +117,9 @@ public class RegistrationController {
 	
 	@Autowired
 	private SendWhatsappMessageNotifications sendWhatsappMessageNotifications;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 	
 	
 	
@@ -278,7 +283,17 @@ public class RegistrationController {
 			// logger.info("Email - " + userBean.getFactoryAddress().getEmail() +"
 			// successfully registered in the system.");
 			response.setSuccessMessage("SHG Registered");
-			commonService.customerRegistrationSuccessSMS( mobileNo, userName);
+			try {
+				sendSmsMessageNotifications.sendSmsMessage(
+						SmsEvent.SHG_REGISTRATION_SUCCESSFUL,
+						"en",
+						mobileNo,
+						List.of(userName != null ? userName : ""));
+			} catch (Exception smsEx) {
+				logger.error("Failed SMS SHG_REGISTRATION_SUCCESSFUL for mobile ending ...{}",
+						mobileNo != null && mobileNo.length() > 4 ? mobileNo.substring(mobileNo.length() - 4) : "****",
+						smsEx);
+			}
 			//*************SHG Registration success whatsapp******************
 			
 			 logger.info("sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
@@ -699,9 +714,8 @@ public class RegistrationController {
 //				return ResponseEntity.ok(response);
 //			}
 
-			//  If mobile not registered, generate and send OTP
-			//commonService.generateAndSendOTPMobileNumber(mobileNo);
-			String otp=commonService.generateAndSendOTPMobileNumber(mobileNo);
+			//  Change-password OTP screen → SmsEvent.OTP
+			String otp = commonService.generateAndSendOTPMobileNumber(mobileNo, SmsEvent.OTP);
 
 			response.put("flag", false); // indicates "not exists"
 			response.put("successMessage", "OTP sent successfully.");
@@ -773,7 +787,20 @@ public class RegistrationController {
 			return responseObject;
 		}
 
-		//  OTP is valid
+		//  OTP is valid — notify password reset success via SMS
+		String displayName = StringUtils.isNotBlank(user.getName())
+				? user.getName()
+				: (user.getUsername() != null ? user.getUsername() : "");
+		try {
+			sendSmsMessageNotifications.sendSmsMessage(
+					SmsEvent.RESET_PASSWORD_SUCCESSFUL,
+					"en",
+					mobile,
+					List.of(displayName));
+		} catch (Exception e) {
+			logger.error("Failed to send RESET_PASSWORD_SUCCESSFUL SMS for userId={}", id, e);
+		}
+
 		responseObject.setSuccessMessage("OTP verified successfully.");
 		responseObject.setNumber(otp);
 		responseObject.setStatus(true);
@@ -1398,7 +1425,15 @@ public ResponseEntity<Map<String, Object>> generateOtpForLogin(
             }
 
             response.setSuccessMessage("SHG Registered");
-            commonService.customerRegistrationSuccessSMS(mobileNo, userName);
+            try {
+                sendSmsMessageNotifications.sendSmsMessage(
+                        SmsEvent.SHG_REGISTRATION_SUCCESSFUL,
+                        "en",
+                        mobileNo,
+                        List.of(userName != null ? userName : ""));
+            } catch (Exception smsEx) {
+                logger.error("Failed SMS SHG_REGISTRATION_SUCCESSFUL", smsEx);
+            }
 
             logger.info("sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
                     WhatsappEvent.SHG_REGISTRATION_SUCCESSFUL,

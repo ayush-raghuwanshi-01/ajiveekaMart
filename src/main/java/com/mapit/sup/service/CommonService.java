@@ -20,6 +20,7 @@ import com.mapit.sup.trade.bean.ActivityCategoryBean;
 import com.mapit.sup.trade.bean.ActivityListBean;
 import com.mapit.sup.trade.bean.ActivitySubCategorybean;
 import com.mapit.sup.trade.bean.CustomerBean;
+import com.mapit.sup.trade.enums.SmsEvent;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -83,8 +84,12 @@ public interface CommonService {
 	 * fetchUniformImageDesc(String id);
 	 */
 	public void generateAndSendOTPMobile(String mobileNo) throws SUPBusinessException;
+
+	public void generateAndSendOTPMobile(String mobileNo, SmsEvent event) throws SUPBusinessException;
 	
 	public String generateAndSendOTPMobileNumber(String mobileNo) throws SUPBusinessException;
+
+	public String generateAndSendOTPMobileNumber(String mobileNo, SmsEvent event) throws SUPBusinessException;
 
 	public List<OfficeBean> getofficeByDemographyAndDepartment(Long demoGraphyId, Long subDepartmentId);
 
@@ -205,6 +210,8 @@ public interface CommonService {
 	
 	//****************************************************
 	String generateAndSendOTPMobile(Users user);
+
+	String generateAndSendOTPMobile(Users user, SmsEvent event);
 	//*******************************************************
 
 	String saveDeclaration(ProfileBean profileBean, String username, String string);

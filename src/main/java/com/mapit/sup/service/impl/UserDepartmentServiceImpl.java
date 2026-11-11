@@ -42,7 +42,9 @@ import com.mapit.sup.service.OfficeService;
 import com.mapit.sup.service.UserDepartmentService;
 import com.mapit.sup.service.UserService;
 import com.mapit.sup.trade.entity.Warehouse;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.repository.WarehouseRepository;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.util.CertificateUtil;
 import com.mapit.sup.util.SHAHashingUtil;
 
@@ -65,6 +67,9 @@ public class UserDepartmentServiceImpl implements UserDepartmentService {
 
 	@Autowired
 	NotificationService notificationService;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 
 	@Autowired
 	SubDepartmentRepository subDepartmentRepository;
@@ -349,8 +354,24 @@ public class UserDepartmentServiceImpl implements UserDepartmentService {
 			ud = userDepartmentRepository.save(ud);
 
 			UserDepartmentBean addedUserBean = convertService.convertUserDepartmentEntityToBean(ud);
-			notificationService.sendDepartmentUserRegistrationNotification(userProfileBean, userAdd, addedUserBean,
-					rawPassword);
+
+			if ("shg".equals(selectedType)) {
+				try {
+					sendSmsMessageNotifications.sendSmsMessage(
+							SmsEvent.SHG_REGISTRATION_APPROVED_LOGIN,
+							"en",
+							userAdd.getMobileNo(),
+							List.of(
+									userAdd.getUsername() != null ? userAdd.getUsername() : "",
+									rawPassword != null ? rawPassword : ""));
+				} catch (Exception smsEx) {
+					logger.error("Failed to send SHG_REGISTRATION_APPROVED_LOGIN SMS for username={}",
+							userAdd.getUsername(), smsEx);
+				}
+			} else {
+				notificationService.sendDepartmentUserRegistrationNotification(userProfileBean, userAdd, addedUserBean,
+						rawPassword);
+			}
 
 			return null;
 		} catch (Exception e) {

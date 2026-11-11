@@ -26,6 +26,7 @@ import com.mapit.sup.trade.entity.Order;
 import com.mapit.sup.trade.entity.OrderItem;
 import com.mapit.sup.trade.entity.OrderItemStatus;
 import com.mapit.sup.trade.entity.OrderStatus;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.order.dto.CancellationItemDto;
 import com.mapit.sup.trade.order.dto.CancellationResponseDTO;
@@ -46,6 +47,7 @@ import com.mapit.sup.trade.repository.OrderItemRepository;
 import com.mapit.sup.trade.repository.OrderItemStatusRepository;
 import com.mapit.sup.trade.repository.OrderRepository;
 import com.mapit.sup.trade.repository.OrderStatusRepository;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
 
 /**
@@ -96,6 +98,9 @@ public class OrderCancellationServiceImpl implements OrderCancellationService {
 	
 	@Autowired
 	SendWhatsappMessageNotifications sendWhatsappMessageNotifications;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
 
 	public static final String CANCELLED = "cancelled";
 	
@@ -274,10 +279,8 @@ public class OrderCancellationServiceImpl implements OrderCancellationService {
 				log.info("userName: {}", userName);
 				log.info("orderNo: {}", orderNo);
 				
-				if(mobileNo != null && userName != null && orderNo != null) {
-					 //FIXME - correct parameters for sms
-					//commonService.customerOrderFullCancellationSMS( mobileNo, userName, orderNo);
-				}
+				sendSmsMessageNotifications.sendSmsMessage(
+						SmsEvent.ORDER_CANCELLED, "en", mobileNo, List.of(userName, orderNo));
 				//*********success whatsapp msg************************
 				 log.info("sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
 						    WhatsappEvent.ORDER_CANCELLED,
@@ -363,6 +366,7 @@ public class OrderCancellationServiceImpl implements OrderCancellationService {
 		List<ItemCancelDetail> items = req.getItems();
 		
 		String cancelledItemNameAndId = null;
+		String cancelledItemName = null;
 					/////harish---------
 				BigDecimal subtotalDeduct = BigDecimal.ZERO;
 				BigDecimal discountDeduct = BigDecimal.ZERO;
@@ -476,6 +480,7 @@ public class OrderCancellationServiceImpl implements OrderCancellationService {
 					String itemName = item.getProductName();
 					Long itemId = item.getOrderItemId();
 
+					cancelledItemName = itemName;
 					cancelledItemNameAndId = itemName + " (Order Item id -" + itemId + ")";
 
 				} catch (Exception itemEx) {
@@ -526,7 +531,10 @@ public class OrderCancellationServiceImpl implements OrderCancellationService {
 
 		        String mobileNo = cxBean.get().getMobileNo();
 		        String userName = cxBean.get().getFirstName();
-
+		        String orderNo = order.getOrderNumber() != null
+		                ? String.valueOf(order.getOrderNumber())
+		                : "";
+		        
 		        logger.info(
 		            "sendWhatsappMessage CALLED | event={} | mobile={} | vars={}",
 		            WhatsappEvent.ORDER_CANCELLED,
@@ -534,12 +542,28 @@ public class OrderCancellationServiceImpl implements OrderCancellationService {
 		            Arrays.asList(userName, cancelledItemNameAndId)
 		        );
 
-		        sendWhatsappMessageNotifications.sendWhatsappMessage(
-		            WhatsappEvent.ORDER_CANCELLED,
-		            "en",
-		            mobileNo,
-		            Arrays.asList(userName, cancelledItemNameAndId)
-		        );
+		        try {
+		            sendWhatsappMessageNotifications.sendWhatsappMessage(
+		                WhatsappEvent.ORDER_CANCELLED,
+		                "en",
+		                mobileNo,
+		                Arrays.asList(userName, cancelledItemNameAndId)
+		            );
+		        } catch (Exception waEx) {
+		            logger.error("Failed WhatsApp ORDER_CANCELLED for orderId={}", orderId, waEx);
+		        }
+
+		        try {
+		            sendSmsMessageNotifications.sendSmsMessage(
+		                SmsEvent.ORDER_ITEM_CANCELLED,
+		                "en",
+		                mobileNo,
+		                Arrays.asList(
+		                    cancelledItemName != null ? cancelledItemName : "",
+		                    orderNo));
+		        } catch (Exception smsEx) {
+		            logger.error("Failed SMS ORDER_ITEM_CANCELLED for orderId={}", orderId, smsEx);
+		        }
 		    }
 		}
 		

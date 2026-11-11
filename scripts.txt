@@ -212,3 +212,128 @@ CREATE TABLE `tbl_shg_gst_details` (
 ALTER TABLE tbl_warehouse
   ADD COLUMN pincode VARCHAR(6) NULL AFTER address,
   ADD COLUMN city VARCHAR(100) NULL AFTER pincode;  
+  
+  
+  -------------------------------------------------------------
+  CREATE TABLE sms_template (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    event VARCHAR(100) NOT NULL,
+    template_id VARCHAR(150) NOT NULL,
+    language_code VARCHAR(10) NOT NULL,
+    message_text VARCHAR(2000) NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by BIGINT NULL,
+    modified_by BIGINT NULL,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_sms_template (event, language_code, template_id)
+);
+
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Login_with_OTP', '1077286330052215070', 'en', 'Your Aajeevika Mart login OTP is {{1}}. This OTP is valid for 10 minutes. Please do not share it with anyone. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Login_with_OTP', '1077179690032594099', 'hi', 'Aajeevika Mart में लॉग इन करने के लिए आपका OTP {{1}} है। यह OTP 10 मिनट तक मान्य है। कृपया इसे किसी के साथ साझा न करें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Order_Placed', '1077437700033334752', 'hi', 'प्रिय {{1}}, आपका ऑर्डर {{2}} Aajeevika Mart पर सफलतापूर्वक दर्ज हो गया है। आपका ऑर्डर प्रोसेस होते ही आपको सूचित किया जाएगा। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Order_Cancelled', '1077097720033376875', 'hi', 'प्रिय {{1}}, आपका ऑर्डर {{2}} सफलतापूर्वक रद्द कर दिया गया है। अधिक जानकारी के लिए कृपया हमारी सहायता टीम से संपर्क करें। – MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Order_Cancelled', '1077188010076476695', 'en', 'Dear {{1}}, your order {{2}} has been cancelled Successfully. For more information, please contact our support team. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Password_Change_Successful', '1077299590076491325', 'hi', 'आपका Aajeevika Mart पासवर्ड सफलतापूर्वक बदल दिया गया है। यदि आपने यह परिवर्तन नहीं किया है, तो कृपया तुरंत हमारी सहायता टीम से संपर्क करें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Return_Request_Processed', '1077006870077632243', 'en', 'Dear USER, your return request for {{1}} {{2}} has been processed successfully. We will notify you once the return is completed. Thank you for shopping with Aajeevika Mart.', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Change_profile', '1077074930077652722', 'en', 'Dear {{1}}, your Aajeevika Mart profile has been updated successfully. If you did not make this change, please contact our support team immediately. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Registration_Successful', '1077140270076516436', 'en', 'Dear {{1}}, your registration on Aajeevika Mart has been completed successfully. We will notify you shortly regarding the next steps. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Registration_Approved_and_Login_Credentials', '1077285990076534832', 'en', 'Dear SHG, your registration has been successfully approved at the State level. Your Aajeevika Mart login credentials have been generated. Please use the provided {{1}} and {{2}} to log in to the portal. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Order_Delivered', '1077435930076552361', 'hi', 'प्रिय {{1}}, आपका ऑर्डर {{2}} सफलतापूर्वक डिलीवर कर दिया गया है। Aajeevika Mart से खरीदारी करने के लिए आपका धन्यवाद। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Return_Request_Processed', '1077140560076575676', 'hi', 'प्रिय USER, आपके {{1}} {{2}} के लिए रिटर्न अनुरोध सफलतापूर्वक प्रोसेस कर दिया गया है। रिटर्न प्रक्रिया पूरी होने पर आपको सूचित किया जाएगा। Aajeevika Mart के साथ खरीदारी करने के लिए धन्यवाद।', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Product_Published', '1077219990076595220', 'en', 'Dear {{1}}, your product {{2}} has been approved and published on the Aajeevika Mart Portal. You can now log in to the Aajeevika Mart Portal to view your product. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Reset_Password_Successfully', '1077323050076618545', 'hi', 'प्रिय {{1}}, आपका Aajeevika Mart पासवर्ड सफलतापूर्वक रीसेट कर दिया गया है। यदि आपने यह परिवर्तन नहीं किया है, तो कृपया तुरंत हमारी सहायता टीम से संपर्क करें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Password_Change_Successful', '1077096170076633255', 'en', 'Your Aajeevika Mart password has been changed successfully. If you did not make this change, please contact our support team immediately. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Registration_Successful', '1077156950076654049', 'hi', 'प्रिय {{1}}, Aajeevika Mart पर आपका पंजीकरण सफलतापूर्वक पूर्ण हो गया है। अगले चरणों की जानकारी आपको शीघ्र ही प्रदान की जाएगी। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Registration_Approved_and_Login_Credentials', '1077242040076677967', 'hi', 'प्रिय SHG, आपका पंजीयन राज्य स्तर पर सफलतापूर्वक स्वीकृत हो गया है। आपके Aajeevika Mart लॉगिन क्रेडेंशियल्स जनरेट कर दिए गए हैं। पोर्टल पर लॉगिन करने के लिए दिए गए {{1}} एवं {{2}} का उपयोग करें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Reset_Password_Successfully', '1077406610077672712', 'en', 'Dear {{1}}, your Aajeevika Mart password has been reset successfully. If you did not make this change, please contact our support team immediately. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Product_Published', '1077488750076711996', 'hi', 'प्रिय {{1}}, आपका उत्पाद {{2}} Aajeevika Mart पोर्टल पर स्वीकृत होकर सफलतापूर्वक प्रकाशित कर दिया गया है। अब आप Aajeevika Mart पोर्टल पर लॉग इन करके अपना उत्पाद देख सकते हैं। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('User_Onboarding', '1077222070076738977', 'hi', 'प्रिय उपयोगकर्ता, आपका Aajeevika Mart अकाउंट सफलतापूर्वक बना दिया गया है। आपका लॉगिन आईडी: {{1}} तथा अस्थायी पासवर्ड: {{2}} है। कृपया पहली बार लॉग इन करने के बाद अपना पासवर्ड अवश्य बदलें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Order_Delivered', '1077417890077695201', 'en', 'Dear {{1}}, your order {{2}} has been delivered successfully. Thank you for shopping with Aajeevika Mart. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Change_profile', '1077485590076751456', 'hi', 'प्रिय {{1}}, आपका Aajeevika Mart प्रोफ़ाइल सफलतापूर्वक अपडेट कर दिया गया है। यदि आपने यह परिवर्तन नहीं किया है, तो कृपया तुरंत हमारी सहायता टीम से संपर्क करें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('OTP', '1077355210076775011', 'en', 'Your Aajeevika Mart  OTP is {{1}}. Do not share it with anyone. Valid for 10 minutes. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('OTP', '1077389900077714220', 'hi', 'आपका Aajeevika Mart OTP {{1}} है। इसे किसी के साथ साझा न करें। यह 10 मिनट के लिए मान्य है। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Registration_Rejected', '1077507000077977887', 'hi', 'प्रिय {{1}}, आपका पंजीयन अनुरोध संबंधित {{2}} द्वारा अस्वीकृत कर दिया गया है। कृपया आगे की कार्यवाही हेतु आजीविका मार्ट पोर्टल पर लॉगिन कर अस्वीकृति का कारण/टिप्पणी देखें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Order_Item_Cancelled', '1077179530076978415', 'en', 'Dear User, your {{1}} from Aajeevika Mart {{2}} has been successfully cancelled. Please login to the portal/app to view the updated order details. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Payment_successful', '1077256110077996336', 'hi', 'प्रिय {{1}}, आपके ऑर्डर {{2}}  का भुगतान सफलतापूर्वक प्राप्त हो गया है। Aajeevika Mart के साथ खरीदारी करने के लिए धन्यवाद। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Product_Mapping_Rejected', '1077353050078014755', 'en', 'Dear SHG, your {{1}} mapping request has been rejected by the concerned {{2}}. Please login to the Aajeevika Mart portal and check the rejection remarks for further action. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Payment_successful', '1077289190078031481', 'en', 'Dear {{1}}, your payment for order {{2}} has been received successfully. Thank you for shopping with Aajeevika Mart. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Order_Item_Cancelled', '1077327960078054528', 'hi', 'प्रिय ग्राहक, आपके आजीविका मार्ट {{1}} का {{2}} सफलतापूर्वक रद्द कर दिया गया है। कृपया अपडेटेड ऑर्डर विवरण देखने के लिए पोर्टल/ऐप पर लॉगिन करें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Payment_failed', '1077392160076993274', 'en', 'Dear {{1}}, your payment for order {{2}} could not be processed. Please try again to complete your payment. If the issue persists, please contact our support team. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Product_Mapping_Rejected', '1077501630077017453', 'hi', 'प्रिय SHG, आपके {{1}} मैपिंग अनुरोध को संबंधित {{2}} द्वारा अस्वीकृत कर दिया गया है। कृपया आगे की कार्यवाही हेतु आजीविका मार्ट पोर्टल पर लॉगिन कर अस्वीकृति का कारण/टिप्पणी देखें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Registration_Rejected', '1077597430078071093', 'en', 'Dear {{1}}, your registration request has been rejected by the concerned {{2}}. Please login to the Aajeevika Mart portal and check the rejection remarks for further action. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('COD_confirmation', '1077048900077039419', 'en', 'Dear {{1}}, your Cash on Delivery (COD) order {{2}} has been confirmed successfully. Thank you for shopping with Aajeevika Mart. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Product_Added_Successfully', '1077347350078091183', 'en', 'Dear SHG, your {{1}} has been Mapped successfully and forwarded for further approval. Once approved, you will be notified when your product is published on the Aajeevika Mart website. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Payment_failed', '1077599690077074904', 'hi', 'प्रिय {{1}}, आपके ऑर्डर {{2}} का भुगतान सफल नहीं हो सका। कृपया पुनः भुगतान करने का प्रयास करें। यदि समस्या बनी रहती है, तो कृपया हमारी सहायता टीम से संपर्क करें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('COD_confirmation', '1077033560077093223', 'hi', 'प्रिय {{1}}, आपका कैश ऑन डिलीवरी (COD) ऑर्डर {{2}} सफलतापूर्वक कन्फर्म हो गया है।  Aajeevika Mart के साथ खरीदारी करने के लिए धन्यवाद। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('SHG_Product_Added_Successfully', '1077064430078115361', 'hi', 'प्रिय SHG, आपका {{1}} सफलतापूर्वक जोड़ दिया गया है और आगे की स्वीकृति हेतु भेज दिया गया है। स्वीकृति के बाद आपका उत्पाद Aajeevika Mart वेबसाइट पर प्रकाशित होने पर आपको सूचित किया जाएगा। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('User_Onboarding', '1077458510079158875', 'en', 'Dear USER, your Aajeevika Mart account has been created successfully. Your Login ID: {{1}} and Temporary Password: {{2}}. Please log in and change your password after your first login. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Order_Placed', '1077486730078073833', 'en', 'Dear {{1}}, your order {{2}} has been placed successfully on Aajeevika Mart. We will notify you once your order has been processed. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Forgot_Password_OTP_send', '1077510990078097976', 'hi', 'आपने Aajeevika Mart का पासवर्ड रीसेट करने का अनुरोध किया है। आपका OTP {{1}} है। यह OTP 10 मिनट तक मान्य है। कृपया इसे किसी के साथ साझा न करें। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('Forgot_Password_OTP_send', '1077534040078116946', 'en', 'You have requested to reset your Aajeevika Mart password. Your OTP is {{1}}. This OTP is valid for 10 minutes. Please do not share it with anyone. MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('User_Registration_Successfull', '1077560080079172556', 'hi', 'प्रिय {{1}}, आपका Aajeevika Mart पर पंजीकरण सफलतापूर्वक पूर्ण हो गया है। Aajeevika Mart में आपका स्वागत है। MPSRLM', 1, NOW());
+INSERT INTO sms_template (event, template_id, language_code, message_text, is_active, created_at) VALUES ('User_Registration_Successfull', '1077585300078134999', 'en', 'Dear {{1}}, your registration on Aajeevika Mart has been completed successfully. Welcome to Aajeevika Mart. MPSRLM', 1, NOW());
+
+
+
+ALTER TABLE sms_template
+  ADD COLUMN communication_type VARCHAR(50) AFTER message_text,
+  ADD COLUMN template_creator VARCHAR(150) NULL AFTER communication_type;
+  
+  
+  
+  SELECT id, event, communication_type, template_creator
+FROM sms_template
+ORDER BY id;
+
+UPDATE sms_template
+SET
+    communication_type = CASE id
+        WHEN 1 THEN 'Transactional'
+        WHEN 2 THEN 'Transactional'
+        WHEN 3 THEN 'Service Implicit'
+        WHEN 4 THEN 'Service Implicit'
+        WHEN 5 THEN 'Service Implicit'
+        WHEN 6 THEN 'Service Implicit'
+        WHEN 7 THEN 'Service Implicit'
+        WHEN 8 THEN 'Service Implicit'
+        WHEN 9 THEN 'Service Implicit'
+        WHEN 10 THEN 'Service Implicit'
+        WHEN 11 THEN 'Service Implicit'
+        WHEN 12 THEN 'Service Implicit'
+        WHEN 13 THEN 'Service Implicit'
+        WHEN 14 THEN 'Service Implicit'
+        WHEN 15 THEN 'Service Implicit'
+        WHEN 16 THEN 'Service Implicit'
+        WHEN 17 THEN 'Service Implicit'
+        WHEN 18 THEN 'Service Implicit'
+        WHEN 19 THEN 'Service Implicit'
+        WHEN 20 THEN 'Service Implicit'
+        WHEN 21 THEN 'Service Implicit'
+        WHEN 22 THEN 'Service Implicit'
+        WHEN 23 THEN 'Transactional'
+        WHEN 24 THEN 'Transactional'
+        WHEN 25 THEN 'Service Implicit'
+        WHEN 26 THEN 'Service Implicit'
+        WHEN 27 THEN 'Service Implicit'
+        WHEN 28 THEN 'Service Implicit'
+        WHEN 29 THEN 'Service Implicit'
+        WHEN 30 THEN 'Service Implicit'
+        WHEN 31 THEN 'Service Implicit'
+        WHEN 32 THEN 'Service Implicit'
+        WHEN 33 THEN 'Service Implicit'
+        WHEN 34 THEN 'Service Implicit'
+        WHEN 35 THEN 'Service Implicit'
+        WHEN 36 THEN 'Service Implicit'
+        WHEN 37 THEN 'Service Implicit'
+        WHEN 38 THEN 'Service Implicit'
+        WHEN 39 THEN 'Service Implicit'
+        WHEN 40 THEN 'Service Implicit'
+        WHEN 41 THEN 'Transactional'
+        WHEN 42 THEN 'Transactional'
+        WHEN 43 THEN 'Service Implicit'
+        WHEN 44 THEN 'Service Implicit'
+    END,
+    template_creator = 'airtel.com'
+WHERE id BETWEEN 1 AND 44;

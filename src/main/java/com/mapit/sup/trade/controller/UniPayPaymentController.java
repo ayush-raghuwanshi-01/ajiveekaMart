@@ -31,6 +31,7 @@ import com.mapit.sup.trade.entity.Customer;
 import com.mapit.sup.trade.entity.Order;
 import com.mapit.sup.trade.entity.OrderItem;
 import com.mapit.sup.trade.entity.UniPayPaymentTxn;
+import com.mapit.sup.trade.enums.SmsEvent;
 import com.mapit.sup.trade.enums.WhatsappEvent;
 import com.mapit.sup.trade.repository.CustomerRepository;
 import com.mapit.sup.trade.repository.OrderRepository;
@@ -38,6 +39,7 @@ import com.mapit.sup.trade.service.CartService;
 import com.mapit.sup.trade.service.InventoryService;
 import com.mapit.sup.trade.service.InvoiceService;
 import com.mapit.sup.trade.service.OrderService;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 import com.mapit.sup.trade.service.SendWhatsappMessageNotifications;
 import com.mapit.sup.trade.service.UniPayPaymentService;
 import com.mapit.sup.trade.serviceimpl.UniPayPaymentServiceImpl;
@@ -87,6 +89,9 @@ public class UniPayPaymentController {
     
     @Autowired
     SendWhatsappMessageNotifications sendWhatsappMessageNotifications;
+
+    @Autowired
+    private SendSmsMessageNotifications sendSmsMessageNotifications;
     
     public UniPayPaymentController(UniPayPaymentService uniPayPaymentService,
 			UniPayPaymentServiceImpl uniPayPaymentServiceImpl, OrderRepository orderRepository) {
@@ -211,8 +216,8 @@ public class UniPayPaymentController {
 							 log.info("userName: {}", userName);
 							 log.info("orderNo: {}", orderNo);
 							 
-							 //FIXME - uncomment me
-							 //commonService.customerOrderConfirmationSuccessSMS( mobileNo, userName, orderNo);
+							 sendSmsMessageNotifications.sendSmsMessage(
+										SmsEvent.ORDER_PLACED, "en", mobileNo, List.of(userName, orderNo));
                         //*********success whatsapp msg************************
 							 log.info(
 									    "sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
@@ -221,14 +226,28 @@ public class UniPayPaymentController {
 									    mobileNo,
 									    Arrays.asList(userName, orderNo)
 									);
-							 sendWhatsappMessageNotifications.sendWhatsappMessage(
-									 
-									 
+							 try {
+								 sendWhatsappMessageNotifications.sendWhatsappMessage(
 								        WhatsappEvent.ORDER_PLACED,
 								        "en", //language code
 								        mobileNo,
 								        Arrays.asList(userName,orderNo)
 								);
+							 } catch (Exception waEx) {
+								 log.error("Failed WhatsApp ORDER_PLACED for orderId={}", orderId, waEx);
+							 }
+
+							 try {
+								 sendSmsMessageNotifications.sendSmsMessage(
+										 SmsEvent.PAYMENT_SUCCESSFUL,
+										 "en",
+										 mobileNo,
+										 Arrays.asList(
+												 userName != null ? userName : "",
+												 orderNo != null ? orderNo : ""));
+							 } catch (Exception smsEx) {
+								 log.error("Failed SMS PAYMENT_SUCCESSFUL for orderId={}", orderId, smsEx);
+							 }
 						 }
 					 }
 					//******************************************
@@ -265,6 +284,26 @@ public class UniPayPaymentController {
 						orderService.updateOrderItemStatus(item.getOrderItemId(), 10L, customerId);
     			}
 					log.info("Order item status updated successfully");
+
+					try {
+						Optional<Customer> failCx = customerRepository.findByUsersId(customerId);
+						if (failCx.isPresent() && order != null) {
+							String mobileNo = failCx.get().getMobileNo();
+							String userName = failCx.get().getFirstName();
+							String orderNo = order.getOrderNumber() != null
+									? String.valueOf(order.getOrderNumber())
+									: "";
+							sendSmsMessageNotifications.sendSmsMessage(
+									SmsEvent.PAYMENT_FAILED,
+									"en",
+									mobileNo,
+									Arrays.asList(
+											userName != null ? userName : "",
+											orderNo));
+						}
+					} catch (Exception smsEx) {
+						log.error("Failed SMS PAYMENT_FAILED for orderId={}", orderId, smsEx);
+					}
 				}
     			
     		}
