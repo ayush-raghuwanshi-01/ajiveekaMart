@@ -1318,6 +1318,24 @@ public class MpMartController {
 		return resp;
 	}
 
+	@GetMapping("/fetchSHGProductDetailById/{pmsId}")
+	public ResponseEntity<?> fetchSHGProductDetailById(
+	        @PathVariable Long pmsId) {
+
+	    if (pmsId == null || pmsId <= 0) {
+	        return ResponseEntity.badRequest().body("Invalid PMS ID");
+	    }
+
+	    SHGProductDetailDTO product =
+	            productSupplierService.fetchSupplierProductDetailByPmsId(pmsId);
+
+	    if (product == null) {
+	        return ResponseEntity.status(HttpStatus.SC_NOT_FOUND)
+	                .body("Product details not found for PMS ID: " + pmsId);
+	    }
+
+	    return ResponseEntity.ok(product);
+	}
 	 @GetMapping(value = "/fetchCategoryWiseInventoryProducts.do/{categoryId}", produces = "application/json")
 	    public CategoryWiseInventoryProductsDto fetchCategoryWiseInventoryProductsDo(
 	            @PathVariable @Min(1) Long categoryId,

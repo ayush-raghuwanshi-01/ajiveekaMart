@@ -18,6 +18,24 @@ public class SHGProductDetailDTO {
 				+ ", isApproved=" + isApproved + ", approveRemark=" + approveRemark + ", shgOwnerName=" + shgOwnerName
 				+ ", shgOwnerDesignation=" + shgOwnerDesignation + "]";
 	}
+	public Long getCategoryId() {
+		return categoryId;
+	}
+	public void setCategoryId(Long categoryId) {
+		this.categoryId = categoryId;
+	}
+	public Long getSubCategoryId() {
+		return subCategoryId;
+	}
+	public void setSubCategoryId(Long subCategoryId) {
+		this.subCategoryId = subCategoryId;
+	}
+	public String getSubCategoryName() {
+		return subCategoryName;
+	}
+	public void setSubCategoryName(String subCategoryName) {
+		this.subCategoryName = subCategoryName;
+	}
 	private Long pmsId;
 	    private Long productMasterId;
 	    private String productName;
@@ -34,7 +52,9 @@ public class SHGProductDetailDTO {
 	    private String image3;
 		private String image4;
 	    private String image5;
-	    
+	    private Long categoryId;
+	    private Long subCategoryId;
+	    private String subCategoryName;
 	    
 	
 	    
