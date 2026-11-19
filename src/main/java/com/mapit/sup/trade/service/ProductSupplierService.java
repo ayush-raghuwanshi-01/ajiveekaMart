@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 public interface ProductSupplierService {
 
+	
 	List<CategoryWiseProductBean> fetchSupplierProducts(Long categoryId, HttpServletRequest request);
 
 	CategoryWiseProductBean fetchSupplierProduct(Long productId, HttpServletRequest request);
@@ -46,4 +47,5 @@ public interface ProductSupplierService {
 
 	List<ProductCatlogReportDTO> fetchProductSupplierReportData(int min, int max, Pageable pageable,
 			Map<String, String> filterMap, HttpServletRequest request);
+	SHGProductDetailDTO fetchSupplierProductDetailByPmsId(Long pmsId);
 }
