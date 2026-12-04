@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.mapit.sup.bean.ChangePasswordBean;
 import com.mapit.sup.bean.UserBean;
-import com.mapit.sup.dto.ForgotPasswordOtpRequestDto;
+import com.mapit.sup.dto.LoginWithOtpRequestDto;
 import com.mapit.sup.entity.Users;
 import com.mapit.sup.exception.SUPBusinessException;
 import com.mapit.sup.trade.dto.DistrictActiveUserStats;
@@ -51,7 +51,9 @@ public interface UserService {
 		        throws SUPBusinessException;
 	 
 	 ResponseEntity<Map<String, Object>> getUsersByMobile(String mobile);
-	 ResponseEntity<Map<String, Object>> sendOtpForgotPassword(
-	            ForgotPasswordOtpRequestDto request);
-	 ResponseEntity<Map<String, Object>> generateOtpForLogin(Long userId);
+	 // Login-with-OTP flow (legacy endpoint path: /sendOtpForgotPassword)
+	 ResponseEntity<Map<String, Object>> sendOtpForLoginWithOtp(
+	            LoginWithOtpRequestDto request);
+	 // Forgot Password flow (legacy endpoint path: /generateOtpForLogin)
+	 ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(Long userId);
 }

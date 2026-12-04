@@ -145,10 +145,11 @@ public class InventoryController {
 	        @RequestParam(required = false) Long subCategoryId,
 	        @RequestParam(defaultValue = "0") int page,
 	        @RequestParam(defaultValue = "10") int size,
+	        @RequestParam(defaultValue = "false") boolean forStorefront,
 	        HttpServletRequest request) {
 
-	    logger.info("List inventory districtId={}, blockId={}, categoryId={}, subCategoryId={}, page={}, size={}",
-	            districtId, blockId, categoryId, subCategoryId, page, size);
+	    logger.info("List inventory districtId={}, blockId={}, categoryId={}, subCategoryId={}, page={}, size={}, forStorefront={}",
+	            districtId, blockId, categoryId, subCategoryId, page, size, forStorefront);
 
 	    String compQuery = null;
 
@@ -175,7 +176,16 @@ public class InventoryController {
 	            logger.warn("Could not resolve user profile, proceeding as guest: {}", e.getMessage());
 	        }
 	    } else {
-	        logger.info("No authenticated user — returning full inventory");
+	        logger.info("No authenticated user — returning inventory list");
+	    }
+
+	    // Homepage / Explore More: only sellable priced in-stock items
+	    if (forStorefront) {
+	        String storefrontFilter =
+	                " AND i.is_enabled = 1"
+	                + " AND i.sale_price IS NOT NULL AND i.sale_price > 0"
+	                + " AND COALESCE(i.quantity_available, 0) > 0 ";
+	        compQuery = (compQuery == null ? "" : compQuery) + storefrontFilter;
 	    }
 
 	    return inventoryService.list(compQuery, districtId, blockId, categoryId, subCategoryId, page, size);

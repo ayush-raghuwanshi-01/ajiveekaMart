@@ -41,15 +41,13 @@ public class ProductFeedbackController {
 	@Value("${feedback.images.upload-dir}")
 	private String feedbackBaseUrl;
 
-	private User user;
-
 	@PostMapping("/submitFeedback")
 	public ResponseEntity<FeedbackRequestDTO> submitFeedback(
 
 			@ModelAttribute FeedbackRequestDTO dto) {
 		System.out.println("feedback api called");
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String username = user.getUsername();
 		Long userId1 = null;
 
@@ -109,7 +107,7 @@ public class ProductFeedbackController {
 
 	@GetMapping("/order-item/{orderItemId}")
 	public ResponseEntity<Map<String, Object>> getFeedback(@PathVariable Long orderItemId) {
-	    user = SUPUtil.getUserDetail();
+	    User user = SUPUtil.getUserDetail();
 	    Long userId1 = null;
 
 	    if (user != null && user.getUsername() != null) {
@@ -139,6 +137,11 @@ public class ProductFeedbackController {
 	public Map<String, Object> getProductReviews(@PathVariable Long productMasterId) {
 
 		return feedbackService.getReviewsWithSummary(productMasterId);
+	}
+
+	@GetMapping("/inventory/review/{inventoryId}")
+	public Map<String, Object> getInventoryReviews(@PathVariable Long inventoryId) {
+		return feedbackService.getReviewsWithSummaryByInventoryId(inventoryId);
 	}
 
 }

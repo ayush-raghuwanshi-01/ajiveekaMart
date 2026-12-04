@@ -2374,8 +2374,10 @@ public class SHGServiceImpl implements SHGService {
 	
 			public long getTotalShgCount(String userType, Long demoId) {
 
-			    if (userType == null) {
+			    if (userType == null || userType.isBlank()) {
 			        userType = "STATE";
+			    } else {
+			        userType = userType.trim().toUpperCase();
 			    }
 
 			    return shgRegistrationDetailsRepository.countShgByUserType(userType, demoId);

@@ -303,4 +303,49 @@ public class FeedbackServiceImpl implements FeedbackService {
 		return response;
 	}
 
+	@Override
+	public List<FeedbackRequestDTO> getReviewsByInventoryId(Long inventoryId) {
+		List<ProductFeedback> feedbacks = feedbackRepository.findByInventory_Id(inventoryId);
+		List<FeedbackRequestDTO> list = new ArrayList<>();
+
+		for (ProductFeedback f : feedbacks) {
+			FeedbackRequestDTO dto = new FeedbackRequestDTO();
+			dto.setId(f.getId());
+			dto.setProductId(f.getInventory() != null ? f.getInventory().getId() : null);
+			dto.setUserName(f.getUser() != null ? f.getUser().getName() : "Verified Buyer");
+			dto.setRating(f.getRating() != null ? f.getRating() : 0);
+			dto.setDescription(f.getDescription());
+
+			List<String> images = new ArrayList<>();
+			if (f.getImage_1() != null && !f.getImage_1().isEmpty())
+				images.add("/feedback-images/" + f.getImage_1());
+			if (f.getImage_2() != null && !f.getImage_2().isEmpty())
+				images.add("/feedback-images/" + f.getImage_2());
+			if (f.getImage_3() != null && !f.getImage_3().isEmpty())
+				images.add("/feedback-images/" + f.getImage_3());
+			if (f.getImage_4() != null && !f.getImage_4().isEmpty())
+				images.add("/feedback-images/" + f.getImage_4());
+			if (f.getImage_5() != null && !f.getImage_5().isEmpty())
+				images.add("/feedback-images/" + f.getImage_5());
+			dto.setImages1(images);
+			dto.setCreatedAt(f.getCreatedAt());
+			list.add(dto);
+		}
+		return list;
+	}
+
+	@Override
+	public Map<String, Object> getReviewsWithSummaryByInventoryId(Long inventoryId) {
+		List<FeedbackRequestDTO> reviews = getReviewsByInventoryId(inventoryId);
+
+		double avgRating = reviews.stream().filter(r -> r.getRating() != null).mapToInt(FeedbackRequestDTO::getRating)
+				.average().orElse(0.0);
+
+		Map<String, Object> response = new LinkedHashMap<>();
+		response.put("avgRating", Math.round(avgRating * 10.0) / 10.0);
+		response.put("totalReviews", reviews.size());
+		response.put("reviews", reviews);
+		return response;
+	}
+
 }

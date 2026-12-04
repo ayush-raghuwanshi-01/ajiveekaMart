@@ -33,7 +33,6 @@ public class ShgPaymentDetailsController {
 
 	private static final Logger logger = LoggerFactory.getLogger(ShgPaymentDetailsController.class);
 
-	private User user;
 	
 	@Autowired
 	private UserRepository userRepository;

@@ -134,10 +134,14 @@ public class MpMartDAOImpl implements MpMartDAO{
 
 			String searchBoxVal = requestMap.get("searchBoxVal".trim());
 			if ( searchBoxVal != null && !searchBoxVal.equals("")) {
-				//compQuery 	+=  " AND ( shg.shg_group_code like  '%"+ searchBoxVal.trim() +"%' OR shg.group_name like  '%"+ searchBoxVal.trim() +"%') ";
-				compQuery 	+=  " AND (( shg.shg_group_code like  '%"+ searchBoxVal.trim() +"%' OR shg.group_name like  '%"+ searchBoxVal.trim() +"%' OR pm.product_name like  '%"+ searchBoxVal.trim()+"%')" +
-								" OR ( pg.pg_group_code like  '%"+ searchBoxVal.trim() +"%' OR pg.pg_name like  '%"+ searchBoxVal.trim() +"%') "+
-								" OR ( fpo.fpo_group_code like  '%"+ searchBoxVal.trim() +"%' OR fpo.fpo_name like  '%"+ searchBoxVal.trim() +"%') )";
+				String s = searchBoxVal.trim().replace("'", "''");
+				compQuery 	+=  " AND (( shg.shg_group_code like  '%"+ s +"%' OR shg.group_name like  '%"+ s +"%' OR pm.product_name like  '%"+ s +"%')" +
+								" OR ( pg.pg_group_code like  '%"+ s +"%' OR pg.pg_name like  '%"+ s +"%') "+
+								" OR ( fpo.fpo_group_code like  '%"+ s +"%' OR fpo.fpo_name like  '%"+ s +"%') "+
+								" OR shg.district_name like '%"+ s +"%' OR shg.block_name like '%"+ s +"%' "+
+								" OR st.demography_name_eng like '%"+ s +"%' OR st.demography_name_hi like '%"+ s +"%' "+
+								" OR dst.demography_name_eng like '%"+ s +"%' OR dst.demography_name_hi like '%"+ s +"%' "+
+								" OR blk.demography_name_eng like '%"+ s +"%' OR blk.demography_name_hi like '%"+ s +"%' )";
 
 			}
 
@@ -179,7 +183,10 @@ public class MpMartDAOImpl implements MpMartDAO{
 		      		" LEFT JOIN  trade_category ctr on ctr.id = pm.category_id"+
 		      		" LEFT JOIN  srlm_shg_master shg on shg.shg_group_code =A.supplier_id"+
 		      		" LEFT JOIN  pg_master pg on pg.pg_group_code =A.supplier_id " +
-		      		" LEFT JOIN  fpo_master fpo on fpo.fpo_group_code =A.supplier_id "+compQuery;
+		      		" LEFT JOIN  fpo_master fpo on fpo.fpo_group_code =A.supplier_id "+
+		      		" LEFT JOIN demography st on st.demographyid = COALESCE(shg.state_demography_id, pg.state_demography_id, fpo.state_demography_id)"+
+		      		" LEFT JOIN demography dst on dst.demographyid = COALESCE(shg.district_demography_id, pg.district_demography_id, fpo.district_demography_id)"+
+		      		" LEFT JOIN demography blk on blk.demographyid = COALESCE(shg.block_demography_id, pg.block_demography_id, fpo.block_demography_id) "+compQuery;
 		    logger.debug("Fetch Department User SQL- "+sql);
 
 
@@ -239,11 +246,9 @@ public class MpMartDAOImpl implements MpMartDAO{
 			if ( block != null && !block.equals("")) {
 				compQuery 	+=  " AND A.block_demography_id = " +block ;
 			}
-//FIXME use trade_customer table instead of trade_customer_bkp_23102025
-
 			  String sql = "SELECT COUNT(1) as cnt "
 			  		+ "   FROM " +Constants.trade_requirement + " AS A "+
-		    			" LEFT JOIN trade_customer_bkp_23102025 ts on ts.id=A.customer_id"+
+		    			" LEFT JOIN " + Constants.trade_customer + " ts on ts.id=A.customer_id"+
 			      		" LEFT JOIN  trade_product_supplier_mapping psm on psm.id = A.supplier_mapping_id"+
 			      		" LEFT JOIN  trade_product_master tpm on tpm.id = psm.product_master_id"+
 			      		" LEFT JOIN  trade_mst_unit mu on mu.id =A.unit_id "+compQuery+ " ORDER BY A.id DESC " ;
@@ -624,7 +629,15 @@ public class MpMartDAOImpl implements MpMartDAO{
 	        String s = searchBoxVal.trim().replace("'", "''");
 	        compQuery += " AND ( pm.product_name like '%" + s + "%' " +
 	                     " OR ctr.name like '%" + s + "%' " +
-	                     " OR A.description like '%" + s + "%' ) ";
+	                     " OR A.description like '%" + s + "%' " +
+	                     " OR shg.district_name like '%" + s + "%' " +
+	                     " OR shg.block_name like '%" + s + "%' " +
+	                     " OR st.demography_name_eng like '%" + s + "%' " +
+	                     " OR st.demography_name_hi like '%" + s + "%' " +
+	                     " OR dst.demography_name_eng like '%" + s + "%' " +
+	                     " OR dst.demography_name_hi like '%" + s + "%' " +
+	                     " OR blk.demography_name_eng like '%" + s + "%' " +
+	                     " OR blk.demography_name_hi like '%" + s + "%' ) ";
 	    }
 
 	    String dispStatus = requestMap.get("dispStatus");
@@ -641,11 +654,18 @@ public class MpMartDAOImpl implements MpMartDAO{
 	            "A.qunatity as qunatity, A.price_mrp as price_mrp, A.price_msp as price_msp, " +
 	            "A.description as description, A.keywords as keywords, shg.new_mobile_no as new_mobile_no, " +
 	            "A.notification_mobile_no as notification_mobile_no, shg.demographyid as demographyid, " +
-	            "A.supplier_entity_type AS supplier_entity_type " +
+	            "A.supplier_entity_type AS supplier_entity_type, " +
+	            "A.remark_by_block as remark_by_block, A.remark_by_district as remark_by_district, " +
+	            "A.remark_by_state as remark_by_state, A.modified_by as modified_by, " +
+	            "u.name as modified_by_name " +
 	            "FROM " + Constants.trade_product_supplier_mapping + " AS A " +
 	            "LEFT JOIN trade_product_master pm on pm.id=A.product_master_id " +
 	            "LEFT JOIN trade_category ctr on ctr.id = pm.category_id " +
 	            "LEFT JOIN srlm_shg_master shg on (shg.shg_group_code = A.supplier_id OR CONCAT('SHG', shg.shg_group_code) = A.supplier_id) " +
+	            "LEFT JOIN demography st on st.demographyid = shg.state_demography_id " +
+	            "LEFT JOIN demography dst on dst.demographyid = shg.district_demography_id " +
+	            "LEFT JOIN demography blk on blk.demographyid = shg.block_demography_id " +
+	            "LEFT JOIN users u on u.username COLLATE utf8mb3_general_ci = A.modified_by COLLATE utf8mb3_general_ci " +
 	            compQuery +
 	            " ORDER BY A.id DESC LIMIT " + offset + " , " + size;
 
@@ -653,7 +673,8 @@ public class MpMartDAOImpl implements MpMartDAO{
 
 	    String columns = "product_name,status,category_name,shg_group_code,shg_name,shg_district,shg_block,is_enabled,id," +
 	            "created_by,created_date,sub_department_id,qunatity,price_mrp,price_msp,description,keywords,new_mobile_no," +
-	            "notification_mobile_no,demographyid,supplier_entity_type";
+	            "notification_mobile_no,demographyid,supplier_entity_type," +
+	            "remark_by_block,remark_by_district,remark_by_state,modified_by,modified_by_name";
 
 	    List<Map> list = getTableDataBySqlAndColumnNames(sql, columns);
 	    List<ProductSupplierMappingBean> mappingList = new ArrayList<>();
@@ -692,6 +713,31 @@ public class MpMartDAOImpl implements MpMartDAO{
 	        }
 
 	        bean.setSupplierEntityType(3L);
+
+	        String remarkBlock = row.get("remark_by_block") != null ? row.get("remark_by_block").toString() : "";
+	        String remarkDistrict = row.get("remark_by_district") != null ? row.get("remark_by_district").toString() : "";
+	        String remarkState = row.get("remark_by_state") != null ? row.get("remark_by_state").toString() : "";
+	        bean.setRemarkByBlock(remarkBlock);
+	        bean.setRemarkByDistrict(remarkDistrict);
+	        bean.setRemarkByState(remarkState);
+
+	        String statusCode = bean.getStatusCode();
+	        boolean isRejected = "1".equals(statusCode) || "3".equals(statusCode) || "5".equals(statusCode);
+	        if (isRejected) {
+	            String modifiedByName = row.get("modified_by_name") != null ? row.get("modified_by_name").toString().trim() : "";
+	            String modifiedBy = row.get("modified_by") != null ? row.get("modified_by").toString().trim() : "";
+	            bean.setRejectedBy(!StringUtils.isEmpty(modifiedByName) ? modifiedByName : modifiedBy);
+	            if ("1".equals(statusCode)) {
+	                bean.setRejectRemark(remarkBlock);
+	            } else if ("3".equals(statusCode)) {
+	                bean.setRejectRemark(remarkDistrict);
+	            } else {
+	                bean.setRejectRemark(remarkState);
+	            }
+	        } else {
+	            bean.setRejectedBy("");
+	            bean.setRejectRemark("");
+	        }
 
 	        String sql1 = "select count(1) from trade_product_shg_member_mapping where product_id=" + bean.getId();
 	        Integer count = jdbcTemplate.queryForObject(sql1, Integer.class);
@@ -732,7 +778,15 @@ public class MpMartDAOImpl implements MpMartDAO{
 	        String s = searchBoxVal.trim().replace("'", "''");
 	        compQuery += " AND ( pm.product_name like '%" + s + "%' " +
 	                     " OR ctr.name like '%" + s + "%' " +
-	                     " OR A.description like '%" + s + "%' ) ";
+	                     " OR A.description like '%" + s + "%' " +
+	                     " OR shg.district_name like '%" + s + "%' " +
+	                     " OR shg.block_name like '%" + s + "%' " +
+	                     " OR st.demography_name_eng like '%" + s + "%' " +
+	                     " OR st.demography_name_hi like '%" + s + "%' " +
+	                     " OR dst.demography_name_eng like '%" + s + "%' " +
+	                     " OR dst.demography_name_hi like '%" + s + "%' " +
+	                     " OR blk.demography_name_eng like '%" + s + "%' " +
+	                     " OR blk.demography_name_hi like '%" + s + "%' ) ";
 	    }
 
 	    String dispStatus = requestMap.get("dispStatus");
@@ -744,6 +798,9 @@ public class MpMartDAOImpl implements MpMartDAO{
 	            "LEFT JOIN trade_product_master pm on pm.id=A.product_master_id " +
 	            "LEFT JOIN trade_category ctr on ctr.id = pm.category_id " +
 	            "LEFT JOIN srlm_shg_master shg on (shg.shg_group_code = A.supplier_id OR CONCAT('SHG', shg.shg_group_code) = A.supplier_id) " +
+	            "LEFT JOIN demography st on st.demographyid = shg.state_demography_id " +
+	            "LEFT JOIN demography dst on dst.demographyid = shg.district_demography_id " +
+	            "LEFT JOIN demography blk on blk.demographyid = shg.block_demography_id " +
 	            compQuery;
 
 	    try {
@@ -822,10 +879,14 @@ public class MpMartDAOImpl implements MpMartDAO{
 
 			String searchBoxVal = requestMap.get("searchBoxVal".trim());
 			if ( searchBoxVal != null && !searchBoxVal.equals("")) {
-				//compQuery 	+=  " AND ( shg.shg_group_code like  '%"+ searchBoxVal.trim() +"%' OR shg.group_name like  '%"+ searchBoxVal.trim() +"%') ";
-				compQuery 	+=  " AND (( shg.shg_group_code like  '%"+ searchBoxVal.trim() +"%' OR shg.group_name like  '%"+ searchBoxVal.trim() +"%' OR pm.product_name like  '%"+ searchBoxVal.trim()+"%')" +
-						" OR ( pg.pg_group_code like  '%"+ searchBoxVal.trim() +"%' OR pg.pg_name like  '%"+ searchBoxVal.trim() +"%') "+
-						" OR ( fpo.fpo_group_code like  '%"+ searchBoxVal.trim() +"%' OR fpo.fpo_name like  '%"+ searchBoxVal.trim() +"%') )";
+				String s = searchBoxVal.trim().replace("'", "''");
+				compQuery 	+=  " AND (( shg.shg_group_code like  '%"+ s +"%' OR shg.group_name like  '%"+ s +"%' OR pm.product_name like  '%"+ s +"%')" +
+						" OR ( pg.pg_group_code like  '%"+ s +"%' OR pg.pg_name like  '%"+ s +"%') "+
+						" OR ( fpo.fpo_group_code like  '%"+ s +"%' OR fpo.fpo_name like  '%"+ s +"%') "+
+						" OR shg.district_name like '%"+ s +"%' OR shg.block_name like '%"+ s +"%' "+
+						" OR st.demography_name_eng like '%"+ s +"%' OR st.demography_name_hi like '%"+ s +"%' "+
+						" OR dst.demography_name_eng like '%"+ s +"%' OR dst.demography_name_hi like '%"+ s +"%' "+
+						" OR blk.demography_name_eng like '%"+ s +"%' OR blk.demography_name_hi like '%"+ s +"%' )";
 			}
 
 
@@ -876,7 +937,10 @@ public class MpMartDAOImpl implements MpMartDAO{
 			      		" LEFT JOIN  trade_category ctr on ctr.id = pm.category_id"+
 			      		" LEFT JOIN  srlm_shg_master shg on shg.shg_group_code =A.supplier_id "+
 			      		" LEFT JOIN  pg_master pg on pg.pg_group_code =A.supplier_id " +
-			      		" LEFT JOIN  fpo_master fpo on fpo.fpo_group_code =A.supplier_id "+compQuery+ " ORDER BY A.created_date desc LIMIT " +offset+ " , " +size ;
+			      		" LEFT JOIN  fpo_master fpo on fpo.fpo_group_code =A.supplier_id "+
+			      		" LEFT JOIN demography st on st.demographyid = COALESCE(shg.state_demography_id, pg.state_demography_id, fpo.state_demography_id) "+
+			      		" LEFT JOIN demography dst on dst.demographyid = COALESCE(shg.district_demography_id, pg.district_demography_id, fpo.district_demography_id) "+
+			      		" LEFT JOIN demography blk on blk.demographyid = COALESCE(shg.block_demography_id, pg.block_demography_id, fpo.block_demography_id) "+compQuery+ " ORDER BY A.created_date desc LIMIT " +offset+ " , " +size ;
 
 			      		//   " ORDER BY D.demography_name_eng, B.demography_name_eng " ;
 				    logger.debug("Fetch Department User SQL- "+sql);
@@ -1203,13 +1267,11 @@ public class MpMartDAOImpl implements MpMartDAO{
 			}
 
 
-//FIXME use trade_customer table instead of trade_customer_bkp_23102025
-
 			  String sql = "SELECT A.id as id,rs.status as status,A.created_date as created_date,A.district_name AS district,A.block_name AS block,price,product_mrp as productMrp,A.description as description,A.quantity as quantity,"
-			  		+ "ts.name as name,ts.mobile_no as mobile_no,ts.email_id as email_id,A.shg_group_code as shg_group_code,A.shg_group_name as shg_group_name,"
+			  		+ "TRIM(CONCAT(COALESCE(ts.first_name,''),' ',COALESCE(ts.last_name,''))) as name,ts.mobile_no as mobile_no,ts.email_id as email_id,A.shg_group_code as shg_group_code,A.shg_group_name as shg_group_name,"
 			  		+ "mu.name as unitName,tpm.product_name as product_name "
 			  		+ "   FROM " +Constants.trade_requirement + " AS A "+
-		    			" LEFT JOIN trade_customer_bkp_23102025 ts on ts.id=A.customer_id"+
+		    			" LEFT JOIN " + Constants.trade_customer + " ts on ts.id=A.customer_id"+
 			      		" LEFT JOIN  trade_product_supplier_mapping psm on psm.id = A.supplier_mapping_id"+
 			      		" LEFT JOIN  trade_product_master tpm on tpm.id = psm.product_master_id"+
 			      		" LEFT JOIN  trade_mst_unit mu on mu.id =A.unit_id "+
@@ -1611,14 +1673,14 @@ public class MpMartDAOImpl implements MpMartDAO{
 
 		    String searchBoxVal = requestMap.get("searchBoxVal".trim());
 			if ( searchBoxVal != null && !searchBoxVal.equals("")) {
-				compQuery 	+=  " AND ( c.email_id like  '%"+ searchBoxVal.trim() +"%' OR c.mobile_no like  '%"+ searchBoxVal.trim() +"%' OR c.name like  '%"+ searchBoxVal.trim() +"%') ";
+				compQuery 	+=  " AND ( c.email_id like  '%"+ searchBoxVal.trim() +"%' OR c.mobile_no like  '%"+ searchBoxVal.trim() +"%' OR c.first_name like  '%"+ searchBoxVal.trim() +"%' OR c.last_name like  '%"+ searchBoxVal.trim() +"%') ";
 			}
 
 
 			String isApproved = requestMap.get("isApproved".trim());
 			if ( isApproved != null && !isApproved.equals("")) {
 
-				compQuery 	+=  " AND A.status =  '"+isApproved+"'" ;
+				compQuery 	+=  " AND c.status =  '"+isApproved+"'" ;
 			}
 
 
@@ -1664,7 +1726,7 @@ public class MpMartDAOImpl implements MpMartDAO{
 
 			String searchBoxVal = requestMap.get("searchBoxVal".trim());
 			if ( searchBoxVal != null && !searchBoxVal.equals("")) {
-				compQuery 	+=  " AND ( c.email_id like  '%"+ searchBoxVal.trim() +"%' OR c.mobile_no like  '%"+ searchBoxVal.trim() +"%' OR c.name like  '%"+ searchBoxVal.trim() +"%') ";
+				compQuery 	+=  " AND ( c.email_id like  '%"+ searchBoxVal.trim() +"%' OR c.mobile_no like  '%"+ searchBoxVal.trim() +"%' OR c.first_name like  '%"+ searchBoxVal.trim() +"%' OR c.last_name like  '%"+ searchBoxVal.trim() +"%') ";
 			}
 
 
@@ -1672,11 +1734,11 @@ public class MpMartDAOImpl implements MpMartDAO{
 			String isApproved = requestMap.get("isApproved".trim());
 			if ( isApproved != null && !isApproved.equals("")) {
 
-				compQuery 	+=  " AND A.status =  '"+isApproved+"'" ;
+				compQuery 	+=  " AND c.status =  '"+isApproved+"'" ;
 			}
 
 
-			  String sql = "SELECT u.username as username,c.name as name,c.organization_name as organization_name,c.user_id as user_id,c.email_id as email_id, u.email_id as uemail_id,c.mobile_no as mobile_no ,u.mobile_no as umobile_no,c.customer_type as customer_type,c.status as status FROM " +Constants.trade_customer + " AS c "+
+			  String sql = "SELECT u.username as username,TRIM(CONCAT(COALESCE(c.first_name,''),' ',COALESCE(c.last_name,''))) as name,NULL as organization_name,c.user_id as user_id,c.email_id as email_id, u.email_id as uemail_id,c.mobile_no as mobile_no ,u.mobile_no as umobile_no,c.customer_type as customer_type,c.status as status FROM " +Constants.trade_customer + " AS c "+
 			               "INNER JOIN users AS u ON c.user_id = u.id"
 			      		   +compQuery+ " ORDER BY c.id LIMIT " +offset+ " , " +size ;
 			      		//   " ORDER BY D.demography_name_eng, B.demography_name_eng " ;
@@ -1691,11 +1753,11 @@ public class MpMartDAOImpl implements MpMartDAO{
 						bean.setIndex(index);
 						//if(row.get("id")!=null)
 						//bean.setId(Long.parseLong(row.get("id").toString()));
-						bean.setCustomerType(row.get("customer_type").toString());
-						bean.setUsername(row.get("username").toString());
-						bean.setFirstName(row.get("name").toString());
-						bean.setMobileNo(row.get("mobile_no").toString());
-						bean.setEmailId(row.get("email_id").toString());
+						bean.setCustomerType(row.get("customer_type") != null ? row.get("customer_type").toString() : null);
+						bean.setUsername(row.get("username") != null ? row.get("username").toString() : null);
+						bean.setFirstName(row.get("name") != null ? row.get("name").toString() : null);
+						bean.setMobileNo(row.get("mobile_no") != null ? row.get("mobile_no").toString() : null);
+						bean.setEmailId(row.get("email_id") != null ? row.get("email_id").toString() : null);
 
 						mappingList.add(bean);
 				    }

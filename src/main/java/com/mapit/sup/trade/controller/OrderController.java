@@ -1,8 +1,10 @@
 package com.mapit.sup.trade.controller;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,6 +44,14 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
+
+	/** Newest purchase requests first (null orderDate last). */
+	private static final Comparator<OrderItem> NEWEST_ORDER_ITEM_FIRST = Comparator
+			.comparing((OrderItem item) -> item.getOrder() != null ? item.getOrder().getOrderDate() : null,
+					Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder()))
+			.thenComparing(item -> item.getOrder() != null ? item.getOrder().getOrderId() : null,
+					Comparator.nullsLast(Comparator.<Long>reverseOrder()))
+			.thenComparing(OrderItem::getOrderItemId, Comparator.nullsLast(Long::compareTo));
 	
 	@Autowired
 	UserDepartmentRepository userDepartmentRepository;
@@ -216,6 +226,7 @@ public class OrderController {
 										 item.getBatchNo()!= null && item.getBatchNo().contains(search)
 								)
 				)
+				.sorted(NEWEST_ORDER_ITEM_FIRST)
 				.collect(Collectors.toList());
 
 
@@ -386,6 +397,7 @@ public class OrderController {
 		            (item.getBatchNo() != null && item.getBatchNo().contains(search))
 		        )
 		    )
+		    .sorted(NEWEST_ORDER_ITEM_FIRST)
 		    .collect(Collectors.toList());
 
 		int totalRecords = allOrders.size();       

@@ -1015,6 +1015,28 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 	public ResponseObject editProduct(HttpServletRequest request, ProductMasterBean bean) throws Exception {
 		ResponseObject responseObject = new ResponseObject();
 		try {
+			if (bean.getId() == null) {
+				responseObject.setErrorMessage("Product not found");
+				return responseObject;
+			}
+			Optional<ProductMaster> existingOpt = productMasterRepository.findById(bean.getId());
+			if (existingOpt.isEmpty()) {
+				responseObject.setErrorMessage("Product not found");
+				return responseObject;
+			}
+			ProductMaster existing = existingOpt.get();
+			boolean currentlyActive = "Active".equalsIgnoreCase(existing.getIsEnabled());
+			boolean requestInactive = bean.getIsEnabled() != null
+					&& "Inactive".equalsIgnoreCase(bean.getIsEnabled());
+
+			// Block Active → Inactive when any SHG mapping exists (any status)
+			if (currentlyActive && requestInactive
+					&& supplierProductMappingRepository.countByProductMaster_Id(existing.getId()) > 0) {
+				responseObject.setErrorMessage(
+						"Cannot inactive product: one or more SHG mappings exist for this product");
+				return responseObject;
+			}
+
 			ProductMaster product = modelMapper.map(bean, ProductMaster.class);
 			product.setIsSHG("Yes");
 			if (bean.getSubCategoryId() != null) {
@@ -1047,10 +1069,11 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 //				}
 //			}
 			productMasterRepository.save(product);
-			responseObject.setSuccessMessage("Category added successfully");
-			logger.info("Category edited successfully {}", product.getId());
+			responseObject.setSuccessMessage("Product updated successfully");
+			logger.info("Product edited successfully {} | isEnabled={}", product.getId(), product.getIsEnabled());
 		} catch (Exception e) {
-			logger.error("Error in add category {}", e);
+			logger.error("Error in edit product {}", e);
+			responseObject.setErrorMessage("Failed to update product");
 		}
 		return responseObject;
 
@@ -1561,6 +1584,8 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 
 			d.msp = r[i] == null ? null : ((Number) r[i]).doubleValue();
 			i++;
+			d.mrp = r[i] == null ? null : ((Number) r[i]).doubleValue();
+			i++;
 			d.discountAmount = r[i] == null ? null : ((Number) r[i]).doubleValue();
 			i++;
 			d.gstCgstAmount = r[i] == null ? null : ((Number) r[i]).doubleValue();
@@ -1574,19 +1599,15 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 			// d.discountPercent = r[i] == null ? null : ((Number) r[i]).doubleValue(); i++;
 			d.discountPercent = r[i] == null ? null : ((Number) r[i]).doubleValue();
 			i++;
-			// -------- Derived pricing for customer UI --------
-			Double salePrice = d.salePrice == null ? 0d : d.salePrice;
+			// -------- Derived pricing for customer UI (same as /api/inventory) --------
+			Double mrp = d.mrp == null ? 0d : d.mrp;
+			Double gstTotal = d.gstTotalAmount == null ? 0d : d.gstTotalAmount;
 			Double discountAmount = d.discountAmount == null ? 0d : d.discountAmount;
 
-			// Original price before discount = salePrice + discount
-			Double mrpWithGst = salePrice + discountAmount;
-
-			// Discount flag
+			Double mrpWithGst = mrp + gstTotal;
 			boolean hasDiscount = discountAmount > 0;
 
-			// set into DTO
 			d.mrpWithGst = BigDecimal.valueOf(mrpWithGst).setScale(2, RoundingMode.HALF_UP).doubleValue();
-			
 			d.hasDiscount = hasDiscount;
 
 			d.supplierId = (String) r[i];

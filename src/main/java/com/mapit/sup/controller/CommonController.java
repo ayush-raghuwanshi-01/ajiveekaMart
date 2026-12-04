@@ -62,8 +62,6 @@ import jakarta.servlet.http.HttpServletResponse;
 public class CommonController {
 
 	public static final Logger logger = LoggerFactory.getLogger(CommonController.class);
-	private User user;
-
 	@Autowired
 	private UserService userService;
 
@@ -91,7 +89,7 @@ public class CommonController {
 	@RequestMapping(value = "/viewEditProfile", method = RequestMethod.GET)
 	public ModelAndView viewEditProfile(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Edit profile page ", user.getUsername(), user.getAuthorities());
 
 		String isPermissionToRegisterDSC = "N";
@@ -122,7 +120,7 @@ public class CommonController {
 /*	@RequestMapping(value = "/viewPendingOrder", method = RequestMethod.GET)
 	public ModelAndView viewPendingOrder(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Edit profile page ", user.getUsername(), user.getAuthorities());
 
 		String isPermissionToRegisterDSC = "Y";
@@ -154,7 +152,7 @@ public class CommonController {
 	@RequestMapping(value = "/changepassword", method = RequestMethod.GET)
 	public ModelAndView viewChangePasswordForm(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Change password page from Common Controller", user.getUsername(),
 				user.getAuthorities());
 
@@ -166,7 +164,7 @@ public class CommonController {
 	@RequestMapping(value = "/fetchDemographyTypeDetails", method = RequestMethod.GET)
 	public DemographyDetailsBean fetchUserTypeVal(HttpServletRequest request) {
 	
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("user: " + user);
 //		logger.info("User - {}, Role - {} - fetching User Details for Edit Profile", user.getUsername(),
 //				user.getAuthorities());
@@ -207,7 +205,7 @@ public class CommonController {
 
 		System.out.println("Inside fetchUserDetail().........");
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetching User Details for Edit Profile", user.getUsername(),
 				user.getAuthorities());
 		return commonService.getLoggedInUserDetails(user,request);
@@ -217,13 +215,11 @@ public class CommonController {
 	public ResponseObject changePassword(@RequestBody ChangePasswordBean changePassword, HttpServletRequest request)
 			throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Changing password from Common Controller", user.getUsername(),
 				user.getAuthorities());
 
 		ResponseObject response = new ResponseObject();
-
-		User user = SUPUtil.getUserDetail();
 
 		Users userEntity = userService.findByUserName(user.getUsername());
 
@@ -260,7 +256,7 @@ public class CommonController {
 	@RequestMapping(value = "/checkProfileMissingData", method = RequestMethod.GET)
 	public ResponseObject checkProfileMissingData(HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String roleName = user.getAuthorities().toString();
 		logger.info("User - {}, Role - {} - Checking profile for missing Information", user.getUsername(),user.getAuthorities());
 		ResponseObject response = new ResponseObject();
@@ -324,7 +320,7 @@ public class CommonController {
 	public ResponseObject editProfile(@RequestBody ProfileBean profileBean, HttpServletRequest request)
 			throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Updating profile data ", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 
@@ -353,7 +349,7 @@ public class CommonController {
 	public DemoGraphyJson fetchDemoGraphyNextLevel(HttpServletRequest request)  {
 
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch DemoGraphy Next Level", user.getUsername(), user.getAuthorities());
 	    DemoGraphyJson json =null;
 
@@ -394,7 +390,7 @@ public class CommonController {
 	@ResponseBody
 	public String fetchDemoGraphyCurrentLevel(HttpServletRequest request)  {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch DemoGraphy Next Level", user.getUsername(), user.getAuthorities());
 	    DemoGraphyJson json =null;
 
@@ -534,7 +530,7 @@ public class CommonController {
 	public ProfileBean saveDeclaration(@RequestBody ProfileBean profileBean, HttpServletRequest request)
 			throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Updating profile data ", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 
@@ -557,7 +553,7 @@ public class CommonController {
 	public ResponseObject uploadSignedDeclarationFile(@RequestBody ProfileBean profileBean, HttpServletRequest request)
 			throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Updating profile data ", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 		boolean valid = true;

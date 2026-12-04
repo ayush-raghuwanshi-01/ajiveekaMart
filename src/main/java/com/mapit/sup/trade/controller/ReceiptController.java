@@ -46,8 +46,6 @@ public class ReceiptController {
     @Autowired
     private WarehouseRepository warehouseRepository;
 
-    private User user ;
-
     @PostMapping("/addReceipt")
     public List<ReceiptResponseDto> addReceipt(@RequestBody ReceiptRequestDto receiptRequestDto){
 
@@ -58,7 +56,7 @@ public class ReceiptController {
     @GetMapping("/getAllReceipt")
     public List<ReceiptResponseDto> getAllReceipt(HttpServletRequest request){
 
-        user= SUPUtil.getUserDetail();
+        User user = SUPUtil.getUserDetail();
 
 
         Long warehouseId=null;

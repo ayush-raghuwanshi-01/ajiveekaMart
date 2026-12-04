@@ -28,5 +28,6 @@ public interface SupplierProductMappingRepository extends JpaRepository<ProductS
 	    @Param("supplierId") String supplierId
 	);
 
+	long countByProductMaster_Id(Long productMasterId);
 
 }

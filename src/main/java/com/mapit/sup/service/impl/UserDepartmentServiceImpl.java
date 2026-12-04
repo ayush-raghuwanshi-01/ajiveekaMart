@@ -25,10 +25,12 @@ import com.mapit.sup.bean.ProfileBean;
 import com.mapit.sup.bean.UserDepartmentBean;
 import com.mapit.sup.constants.Constants;
 import com.mapit.sup.dao.CommonDAO;
+import com.mapit.sup.entity.Office;
 import com.mapit.sup.entity.Role;
 import com.mapit.sup.entity.UserDepartment;
 import com.mapit.sup.entity.Users;
 import com.mapit.sup.exception.SUPBusinessException;
+import com.mapit.sup.repository.OfficeRepository;
 import com.mapit.sup.repository.RoleRepository;
 import com.mapit.sup.repository.SubDepartmentRepository;
 import com.mapit.sup.repository.UserDepartmentRepository;
@@ -76,6 +78,9 @@ public class UserDepartmentServiceImpl implements UserDepartmentService {
 
 	@Autowired
 	OfficeService officeService;
+
+	@Autowired
+	OfficeRepository officeRepository;
 
 	@Autowired
 	private UserService userService;
@@ -241,6 +246,16 @@ public class UserDepartmentServiceImpl implements UserDepartmentService {
 				targetOfficeId = userDepartmentBean.getOffice().getOfficeId();
 			}
 
+			Office departmentOffice = null;
+			Long departmentDemoId = null;
+			if ("department".equals(selectedType) && targetOfficeId != null) {
+				departmentOffice = officeRepository.findByOfficeId(targetOfficeId);
+				if (departmentOffice == null || departmentOffice.getDemographyId() == null) {
+					return "Invalid Office or demography details not found";
+				}
+				departmentDemoId = departmentOffice.getDemographyId();
+			}
+
 			
 			if (targetOfficeId != null) {
 				boolean isUserActiveInOffice = userDepartmentRepository.existsActiveUserByOfficeId(targetOfficeId, Constants.STATUS_ACTIVE);
@@ -315,7 +330,11 @@ public class UserDepartmentServiceImpl implements UserDepartmentService {
 			userAdd.setRoles(roles);
 
 			if ("warehouse".equals(selectedType)) {
-				userAdd.setDistrict("1");
+				// Login session demography comes from users.district — MP state id
+				userAdd.setDistrict(String.valueOf(Constants.MADHYA_PRADESH_STATE_DEMOGRAPHY_ID));
+			} else if ("department".equals(selectedType) && departmentDemoId != null) {
+				// Login session demography = office demography (district or block id)
+				userAdd.setDistrict(String.valueOf(departmentDemoId));
 			}
 
 			userAdd = userRepository.save(userAdd);
@@ -331,25 +350,21 @@ public class UserDepartmentServiceImpl implements UserDepartmentService {
 			ud.setSignStatus(1L);
 			ud.setDeclaration(true);
 			ud.setIsFinanceUser(0L);
-			
-			if("department".equals(selectedType)) {
-				ud.setDemographyId(userDepartmentBean.getOffice().getDemographyId());
-				ud.setSubDepartmentId(userDepartmentBean.getOffice().getSubDepartmentId());		
-			}
 
 			if (targetOfficeId != null) {
 				ud.setOfficeId(targetOfficeId);
 			}
 
-			if ("department".equals(selectedType)) {
-				if(userDepartmentBean.getIsDistrictLogin()) {
-					ud.setDemographyId(0L);
-					ud.setSubDepartmentId(0L);
-				} else {
-					ud.setDemographyId(userDepartmentBean.getOffice().getDemographyId());
-					ud.setSubDepartmentId(userDepartmentBean.getOffice().getSubDepartmentId());	
+			if ("department".equals(selectedType) && departmentDemoId != null) {
+				ud.setDemographyId(departmentDemoId);
+				Long subDeptId = userDepartmentBean.getOffice() != null
+						? userDepartmentBean.getOffice().getSubDepartmentId()
+						: null;
+				if (subDeptId == null || subDeptId == 0L) {
+					subDeptId = 2L;
 				}
-			} 
+				ud.setSubDepartmentId(subDeptId);
+			}
 
 			ud = userDepartmentRepository.save(ud);
 

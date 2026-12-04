@@ -806,7 +806,8 @@ public class ConvertServiceImpl implements ConvertService {
 	    userDepartment.setDesignation(userDepartmentBean.getDesignation());
 
 	    if ("warehouse".equals(selectedType)) {
-	        userDepartment.setDemographyId(1L);
+	        // Warehouses belong to MP state — not demography id 1 (Andaman)
+	        userDepartment.setDemographyId(Constants.MADHYA_PRADESH_STATE_DEMOGRAPHY_ID);
 	        userDepartment.setSubDepartmentId(2L);
 	        userDepartment.setOfficeId(2L);
 	        return userDepartment;

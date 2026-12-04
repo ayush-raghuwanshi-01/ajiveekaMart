@@ -460,11 +460,9 @@ public class InventoryServiceImpl implements InventoryService {
 				d.productMasterId = e.getProductMasterId();
 				d.categoryId = e.getCategoryId();
 				d.subCategoryId = e.getSubCategoryId();
-				// Double total = e.getQuantityTotal() == null ? 0 : e.getQuantityTotal();
-				Double total = e.getQuantityAvailable() == null ? 0 : e.getQuantityAvailable();
-
-				Double res = e.getQuantityReserved() == null ? 0 : e.getQuantityReserved();
-				d.quantityAvailable = total - res;
+				// quantity_available is the sellable stock (updated on order); do not subtract reserved again
+				Double available = e.getQuantityAvailable() == null ? 0 : e.getQuantityAvailable();
+				d.quantityAvailable = available < 0 ? 0 : available;
 				d.minQuantity = e.getMinQuantity();
 				d.maxQuantity = e.getMaxQuantity();
 				d.salePrice = e.getSalePrice();

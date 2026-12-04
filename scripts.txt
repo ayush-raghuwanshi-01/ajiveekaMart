@@ -337,3 +337,15 @@ SET
     END,
     template_creator = 'airtel.com'
 WHERE id BETWEEN 1 AND 44;
+
+
+---------------------------------------------------------
+CREATE TABLE tbl_wishlist (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    inventory_id BIGINT NOT NULL,
+    created_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_wishlist_user_inventory (user_id, inventory_id),
+    KEY idx_wishlist_user_id (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

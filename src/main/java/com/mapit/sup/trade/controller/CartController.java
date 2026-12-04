@@ -92,8 +92,6 @@ public class CartController {
 	@Autowired
 	private InventoryRepository inventoryRepository;
 
-	private User user;
-
 	@Autowired
 	private InventoryService inventoryService;
 
@@ -129,7 +127,7 @@ public class CartController {
 			}
 
 			// Get logged-in user
-			user = SUPUtil.getUserDetail();
+			User user = SUPUtil.getUserDetail();
 			if (user == null || user.getUsername() == null) {
 				logger.warn("mergeCart - user not logged in");
 				return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -197,7 +195,7 @@ public class CartController {
 
 			int quantity = cartDto.getQuantity();
 			
-			user = SUPUtil.getUserDetail();
+			User user = SUPUtil.getUserDetail();
 	        if (user == null || user.getUsername() == null) {
 	            logger.warn("User not logged in");
 	            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -339,7 +337,7 @@ public class CartController {
 	public ResponseEntity<ApiResponse<List<CartItemDTO>>> getMyCart() {
 
 		try {
-			user = SUPUtil.getUserDetail();
+			User user = SUPUtil.getUserDetail();
 			if (user == null || user.getUsername() == null) {
 				return ResponseEntity.ok(new ApiResponse<>(false, "User not logged in", new ArrayList<>()));
 			}
@@ -448,8 +446,12 @@ public class CartController {
 						 logger.info("userName: {}", userName);
 						 logger.info("orderNo: {}", orderNo);
 						 
-						 sendSmsMessageNotifications.sendSmsMessage(
+						 try {
+							 sendSmsMessageNotifications.sendSmsMessage(
 									SmsEvent.ORDER_PLACED, "en", mobileNo, List.of(userName, orderNo));
+						 } catch (Exception smsEx) {
+							 logger.error("Failed SMS ORDER_PLACED for COD orderId={}", order.getOrderId(), smsEx);
+						 }
                    //*********success whatsapp msg************************
 						 logger.info(
 								    "sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
@@ -601,16 +603,21 @@ System.out.println("user.getId() --->"+user.getId());
 						 
 						 String mobileNo = cxBean.get().getMobileNo();
 						 String userName = cxBean.get().getFirstName();
-						 String orderNo = String.valueOf(order.getOrderId());
-						 String orderNumber = order.getOrderNumber() != null
+						 String orderNo = order.getOrderNumber() != null
 								 ? String.valueOf(order.getOrderNumber())
 								 : "";
 						 logger.info("mob: {}", mobileNo);
 						 logger.info("userName: {}", userName);
 						 logger.info("orderNo: {}", orderNo);
 						 
-						 sendSmsMessageNotifications.sendSmsMessage(
-									SmsEvent.ORDER_PLACED, "en", mobileNo, List.of(userName, orderNo));
+						 try {
+							 sendSmsMessageNotifications.sendSmsMessage(
+									SmsEvent.ORDER_PLACED, "en", mobileNo, List.of(
+											userName != null ? userName : "",
+											orderNo));
+						 } catch (Exception smsEx) {
+							 logger.error("Failed SMS ORDER_PLACED for buyNow orderId={}", order.getOrderId(), smsEx);
+						 }
                    //*********success whatsapp msg************************
 						 logger.info(
 								    "sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
@@ -624,7 +631,7 @@ System.out.println("user.getId() --->"+user.getId());
 							        WhatsappEvent.ORDER_PLACED,
 							        "en", //language code
 							        mobileNo,
-							        Arrays.asList(userName,orderNo)
+							        Arrays.asList(userName, orderNo)
 							);
 						 } catch (Exception waEx) {
 							 logger.error("Failed WhatsApp ORDER_PLACED for buyNow COD orderId={}", order.getOrderId(), waEx);
@@ -637,7 +644,7 @@ System.out.println("user.getId() --->"+user.getId());
 									 mobileNo,
 									 Arrays.asList(
 											 userName != null ? userName : "",
-											 orderNumber));
+											 orderNo));
 						 } catch (Exception smsEx) {
 							 logger.error("Failed SMS COD_CONFIRMATION for buyNow orderId={}", order.getOrderId(), smsEx);
 						 }
@@ -759,7 +766,7 @@ System.out.println("user.getId() --->"+user.getId());
 		ResponseObject response = new ResponseObject();
 		try {
 			// CHANGED — block clear for guest users
-			user = SUPUtil.getUserDetail();
+			User user = SUPUtil.getUserDetail();
 			if (user == null || user.getUsername() == null) {
 				response.setErrorMessage("Guest users cannot clear backend cart.");
 				return response;
@@ -782,7 +789,7 @@ System.out.println("user.getId() --->"+user.getId());
 	@PostMapping("/removeFromCart")
 	public ResponseEntity<?> removeFromCart(@RequestBody Map<String, Object> payload) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		if (user == null || user.getUsername() == null) {
 			logger.warn("Unauthorized access attempt to removeFromCart");
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
@@ -1097,7 +1104,7 @@ System.out.println("user.getId() --->"+user.getId());
 	@Deprecated
 	public String fetchCartData2(HttpServletRequest request, Model model) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		try {
 			if (user == null) {
 				Cart guestCart = new Cart();

@@ -91,6 +91,12 @@ public class PaymentCollectionRepository {
 	        sql.append(" LEFT JOIN srlm_shg_master shg ");
 	        sql.append("   ON shg.shg_group_code = oi.seller_id ");
 
+	        sql.append(" LEFT JOIN demography d_dist ");
+	        sql.append("   ON shg.district_demography_id = d_dist.demographyid ");
+
+	        sql.append(" LEFT JOIN demography d_blk ");
+	        sql.append("   ON shg.block_demography_id = d_blk.demographyid ");
+
 	        sql.append(" LEFT JOIN tbl_warehouse wh ");
 	        sql.append("   ON wh.id = oi.warehouse_id ");
 
@@ -176,6 +182,12 @@ public class PaymentCollectionRepository {
 	        
 	        countSql.append(" LEFT JOIN srlm_shg_master shg ");
 	        countSql.append("   ON shg.shg_group_code = oi.seller_id ");
+
+	        countSql.append(" LEFT JOIN demography d_dist ");
+	        countSql.append("   ON shg.district_demography_id = d_dist.demographyid ");
+
+	        countSql.append(" LEFT JOIN demography d_blk ");
+	        countSql.append("   ON shg.block_demography_id = d_blk.demographyid ");
 
 	        countSql.append(" LEFT JOIN tbl_warehouse wh ");
 	        countSql.append("   ON wh.id = oi.warehouse_id ");

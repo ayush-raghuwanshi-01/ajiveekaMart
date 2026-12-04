@@ -59,6 +59,10 @@ private String remarkByBlock;
 private String remarkByDistrict;
 private String remarkByState;
 
+/** Display fields for SHG my-list: rejector + level-specific remark (status 1/3/5 only). */
+private String rejectedBy;
+private String rejectRemark;
+
 	public void setStatusLabel(String statusLabel) {
 		this.statusLabel = statusLabel;
 	}
@@ -94,6 +98,22 @@ public String getRemarkByState() {
 
 public void setRemarkByState(String remarkByState) {
 	this.remarkByState = remarkByState;
+}
+
+public String getRejectedBy() {
+	return rejectedBy;
+}
+
+public void setRejectedBy(String rejectedBy) {
+	this.rejectedBy = rejectedBy;
+}
+
+public String getRejectRemark() {
+	return rejectRemark;
+}
+
+public void setRejectRemark(String rejectRemark) {
+	this.rejectRemark = rejectRemark;
 }
 
 

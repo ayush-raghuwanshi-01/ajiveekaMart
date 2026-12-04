@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mapit.sup.bean.ChangePasswordBean;
 import com.mapit.sup.bean.UserBean;
 import com.mapit.sup.constants.Constants;
-import com.mapit.sup.dto.ForgotPasswordOtpRequestDto;
+import com.mapit.sup.dto.LoginWithOtpRequestDto;
 import com.mapit.sup.dto.UserRoleResponseDto;
 import com.mapit.sup.entity.Role;
 import com.mapit.sup.entity.Users;
@@ -457,36 +457,40 @@ public class UserServiceImpl implements UserService {
 		    	throw new RuntimeException("User not found");
 		    }
 
-		    //removed old passsword validation
-//		    if (!passwordEncoder.matches(oldPwd, user.getPassword())) {
-//		        return false;
-//		    }
 		    Users user = o.get();
+		    if (oldPwd == null || oldPwd.isBlank() || newPwd == null || newPwd.isBlank()) {
+		    	return false;
+		    }
+		    if (!passwordEncoder.matches(oldPwd, user.getPassword())) {
+		        return false;
+		    }
+		    if (oldPwd.equals(newPwd)) {
+		    	return false;
+		    }
+
 		    user.setPasswordLastChanged(new Date());
 		    user.setForcePasswordChange("N");
 		    
-		    PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-			String encodedPassword;
-			encodedPassword = passwordEncoder.encode(SHAHashingUtil.encryptPassword(newPwd));
+			String encodedPassword = passwordEncoder.encode(SHAHashingUtil.encryptPassword(newPwd).toString());
 			user.setPassword(encodedPassword);
 			userRepository.save(user);
 			userPasswordHistoryService.savePassword(user.getId(), encodedPassword);
-			   //*********success whatsapp msg************************
-			 logger.info("sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
-					    WhatsappEvent.PASSWORD_CHANGE_SUCCESSFUL,
-					    "en",
-					    user.getMobileNo(),
-					    Arrays.asList(user.getName())
+			 try {
+				 logger.info("sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
+						    WhatsappEvent.PASSWORD_CHANGE_SUCCESSFUL,
+						    "en",
+						    user.getMobileNo(),
+						    Arrays.asList(user.getName())
+						);
+				 sendWhatsappMessageNotifications.sendWhatsappMessage(
+					        WhatsappEvent.PASSWORD_CHANGE_SUCCESSFUL,
+					        "en",
+					        user.getMobileNo(),
+					        Arrays.asList(user.getName())
 					);
-			 sendWhatsappMessageNotifications.sendWhatsappMessage(
-					 
-					 
-				        WhatsappEvent.PASSWORD_CHANGE_SUCCESSFUL,
-				        "en", //language code
-				        user.getMobileNo(),
-				        Arrays.asList(user.getName())
-				);
-	           //*************************************************************
+			 } catch (Exception waEx) {
+				 logger.error("Failed WhatsApp PASSWORD_CHANGE_SUCCESSFUL for userId={}", userId, waEx);
+			 }
 			return true;
 		} catch (SUPBusinessException e) {
 			logger.error("Error changing password " , e);
@@ -591,8 +595,8 @@ public class UserServiceImpl implements UserService {
 	
 
 	    @Override
-	    public ResponseEntity<Map<String, Object>> sendOtpForgotPassword(
-	            ForgotPasswordOtpRequestDto request) {
+    public ResponseEntity<Map<String, Object>> sendOtpForLoginWithOtp(
+            LoginWithOtpRequestDto request) {
 
 	        Map<String, Object> response = new HashMap<>();
 
@@ -695,7 +699,7 @@ public class UserServiceImpl implements UserService {
 	    }
 	
 	    @Override
-	    public ResponseEntity<Map<String, Object>> generateOtpForLogin(Long userId) {
+	public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(Long userId) {
 
 	        Map<String, Object> response = new HashMap<>();
 

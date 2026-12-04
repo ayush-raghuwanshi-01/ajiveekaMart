@@ -39,6 +39,7 @@ public class InventoryDaoImpl implements InventoryDao {
             "  (i.quantity_available) AS quantityAvailable, " +
             
     "  i.msp AS msp, " +
+    "  i.mrp AS mrp, " +
     "  i.discount_amount AS discountAmount, " +
     "  i.gst_cgst_amount AS gstCgstAmount, " +
     "  i.gst_sgst_amount AS gstSgstAmount, " +
@@ -58,7 +59,8 @@ public class InventoryDaoImpl implements InventoryDao {
             "LEFT JOIN trade_category c ON c.id = i.category_id " +
             "LEFT JOIN trade_category sc ON sc.id = i.sub_category_id " +
             "WHERE i.is_enabled = 1 " +
-            "  AND COALESCE(i.quantity_available, 0) >= 0 "; //-> filtering products
+            "  AND i.sale_price IS NOT NULL AND i.sale_price > 0 " +
+            "  AND COALESCE(i.quantity_available, 0) > 0 ";
 
         if (productMasterIds != null && !productMasterIds.isEmpty()) {
             sql += " AND i.product_master_id IN (:productMasterIds) ";
@@ -100,7 +102,8 @@ public class InventoryDaoImpl implements InventoryDao {
             "SELECT COUNT(1) " +
             "FROM tbl_inventory i " +
             "WHERE i.is_enabled = 1 " +
-            "  AND COALESCE(i.quantity_available, 0) >= 0 ";
+            "  AND i.sale_price IS NOT NULL AND i.sale_price > 0 " +
+            "  AND COALESCE(i.quantity_available, 0) > 0 ";
 
 
         if (productMasterIds != null && !productMasterIds.isEmpty()) {

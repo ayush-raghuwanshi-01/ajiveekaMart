@@ -51,13 +51,28 @@ public class SaleServiceImpl implements SaleService {
 
         if (compQuery == null) compQuery = "";
 
-        String sql =  
+        // Percentage denominator uses the same geo/warehouse scope + product/category joins
+        // as the numerator so % values add up among countable items (orphan product_ids are data gaps).
+        String scopedDenom =
+                        " SELECT COUNT(*) FROM tbl_order_items o2 " +
+                        " LEFT JOIN tbl_shg_registration_details shg2 " +
+                        "   ON CAST(o2.seller_id AS CHAR) = shg2.shg_group_code " +
+                        " LEFT JOIN demography d ON shg2.district_id = d.demographyid " +
+                        " LEFT JOIN demography dm ON shg2.block_id = dm.demographyid " +
+                        " JOIN trade_product_master pm2 ON o2.product_id = pm2.id " +
+                        " JOIN trade_category c2 ON pm2.category_id = c2.id " +
+                        " WHERE o2.item_status_id IN (2,6) " +
+                        compQuery.replace(" o.", " o2.");
+
+        String sql =
                         "SELECT c.name AS category_name, " +
                         "COUNT(o.order_item_id) AS total_orders, " +
-                        "ROUND((COUNT(o.order_item_id) * 100.0 / " +
-                        "      (SELECT COUNT(*) FROM tbl_order_items WHERE item_status_id IN (2,6))), 2) AS percentage " +
+                        "ROUND((COUNT(o.order_item_id) * 100.0 / NULLIF((" +
+                        scopedDenom +
+                        "), 0)), 2) AS percentage " +
                         "FROM tbl_order_items o " +
-                        "LEFT JOIN tbl_shg_registration_details shg ON o.seller_id = shg.shg_group_code " +
+                        "LEFT JOIN tbl_shg_registration_details shg " +
+                        "  ON CAST(o.seller_id AS CHAR) = shg.shg_group_code " +
                         "LEFT JOIN demography d ON shg.district_id = d.demographyid " +
                         "LEFT JOIN demography dm ON shg.block_id = dm.demographyid " +
                         "JOIN trade_product_master pm ON o.product_id = pm.id " +

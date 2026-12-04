@@ -80,6 +80,8 @@ public interface Constants {
 	public static final String DEPARTMENT_HIERARCHY_TYPE_ULB = "ULB";
 	
 	public static final Long DEMOGRAPHY_TYPEID_STATE = 1L;
+	/** Madhya Pradesh state row in demography (demographytypeid=1) */
+	public static final Long MADHYA_PRADESH_STATE_DEMOGRAPHY_ID = 15L;
 	public static final Long DEMOGRAPHY_TYPEID_DIVISION = 2L;
 	public static final Long DEMOGRAPHY_TYPEID_DISTRICT = 3L;
 	public static final Long DEMOGRAPHY_TYPEID_ACPC = 4L;
@@ -409,7 +411,7 @@ public interface Constants {
 	public static final String trade_product_supplier_mapping = "trade_product_supplier_mapping" ;
 	public static final String trade_requirement = "trade_requirement" ;
 	public static final String srlm_shg_member_activity = "srlm_shg_member_activity" ;
-	public static final String trade_customer = "trade_customer_bkp_23102025" ;
+	public static final String trade_customer = "tbl_customer" ;
 	
 	
 	public static final String STATUS_PRODUCT_PENDING = "0" ;
