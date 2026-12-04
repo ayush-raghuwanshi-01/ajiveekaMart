@@ -973,8 +973,8 @@ public class RegistrationController {
 //	    	}
 	    
 	    
-    // NOTE: Path "/sendOtpForgotPassword" is legacy — actual flow is Login-with-OTP
-    // (OTP becomes the password). Path kept unchanged for old clients.
+    // Path "/sendOtpForgotPassword" is legacy. It only sends the Login-with-OTP code.
+    // Sign-in is POST /api/auth/login-with-otp. This path does not change the password.
     @PostMapping("/sendOtpForgotPassword")
     public ResponseEntity<Map<String, Object>> sendOtpForLoginWithOtp(
             @RequestBody LoginWithOtpRequestDto request) {
@@ -1224,8 +1224,8 @@ public class RegistrationController {
 //    }
 //}
 
-// NOTE: Path "generateOtpForLogin" is legacy — actual flow is Forgot Password
-// (OTP is set as temporary password, then user changes password). Path kept unchanged.
+// Path "generateOtpForLogin" is legacy. It only sends the Forgot Password OTP.
+// The password changes later, on POST /api/auth/forgot-password/reset.
 @RequestMapping(value = "generateOtpForLogin", method = RequestMethod.GET)
 @ResponseBody
 public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(

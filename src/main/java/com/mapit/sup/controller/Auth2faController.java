@@ -2,6 +2,7 @@ package com.mapit.sup.controller;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Date;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -15,6 +16,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,7 +26,10 @@ import com.mapit.sup.authToken.AuthTokenEntity;
 import com.mapit.sup.authToken.AuthTokenRepository;
 import com.mapit.sup.authToken.TokenService;
 import com.mapit.sup.dto.LoginSessionData;
+import com.mapit.sup.entity.OtpGeneration;
 import com.mapit.sup.entity.Users;
+import com.mapit.sup.exception.SUPBusinessException;
+import com.mapit.sup.repository.OtpGenerationRepository;
 import com.mapit.sup.service.Login2faService;
 import com.mapit.sup.service.UserService;
 import com.mapit.sup.trade.dto.ApiResponse;
@@ -53,6 +58,11 @@ public class Auth2faController {
 	@Autowired
 	private AuthTokenRepository tokenRepository;
 
+	@Autowired
+	private OtpGenerationRepository otpGenerationRepository;
+
+	private static final int LOGIN_OTP_EXPIRY_MINUTES = 10;
+
 	@PostMapping("/verify-2fa")
 	public ResponseEntity<ApiResponse<LoginSessionData>> verify2fa(@RequestBody Map<String, String> body,
 			HttpServletResponse response) {
@@ -69,35 +79,9 @@ public class Auth2faController {
 			}
 
 			UserDetails userDetails = securityUserDetailsService.loadUserByUsername(verifiedUsername);
-			UsernamePasswordAuthenticationToken securityAuth =
-					new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+			LoginSessionData data = issueSuccessSession(u, userDetails, verifiedUsername, response);
 
-			String token = tokenService.createToken(securityAuth);
-			response.setHeader("Authorization", "Bearer " + token);
-			
-			AuthTokenEntity tokenEntity = tokenRepository.findByTokenAndActive(token, true);
-			LocalDateTime expiryTime = tokenEntity != null ? tokenEntity.getExpiryTime() : null;
-			String roles = userDetails.getAuthorities().stream()
-					.map(GrantedAuthority::getAuthority)
-					.filter(a -> a.startsWith("ROLE_"))
-					.collect(Collectors.joining(","));
-			
-
-			LoginSessionData data = new LoginSessionData();
-			data.setLoginStep("SUCCESS");
-			data.setUsername(verifiedUsername);
-			data.setUserId(u.getId());
-			data.setRole(roles);
-			data.setToken(token);
-			data.setDemography(u.getDistrict());
-			
-			DateTimeFormatter formatter =
-			        DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
-
-			data.setExpiryTime(expiryTime != null? expiryTime.format(formatter): null);
-			
-
-			logger.info("[2FA] verify success username='{}' roles='{}'", verifiedUsername, roles);
+			logger.info("[2FA] verify success username='{}' roles='{}'", verifiedUsername, data.getRole());
 			return ResponseEntity.ok(new ApiResponse<>(true, "Login Successful", data));
 
 		} catch (IllegalArgumentException | IllegalStateException e) {
@@ -109,6 +93,129 @@ public class Auth2faController {
 			logger.error("[2FA] verify error", e);
 			return ResponseEntity.internalServerError()
 					.body(new ApiResponse<>(false, "Unable to verify OTP. Please try again.", null));
+		}
+	}
+
+	/**
+	 * Login with OTP. Verifies the OTP sent by /mpmartv/sendOtpForgotPassword
+	 * and issues a session. Does not change the user's password.
+	 */
+	@PostMapping("/login-with-otp")
+	public ResponseEntity<ApiResponse<LoginSessionData>> loginWithOtp(@RequestBody Map<String, Object> body,
+			HttpServletResponse response) {
+
+		String mobile = text(body, "mobile");
+		String userIdText = text(body, "userId");
+		String otp = text(body, "otp");
+
+		if (StringUtils.isAnyBlank(mobile, userIdText, otp)) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "Mobile, user and OTP are required", null));
+		}
+
+		final long userId;
+		try {
+			userId = Long.parseLong(userIdText);
+		} catch (NumberFormatException e) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "Invalid user id", null));
+		}
+
+		try {
+			Users user = userService.findById(userId);
+			if (user == null || StringUtils.isBlank(user.getUsername())) {
+				return ResponseEntity.badRequest()
+						.body(new ApiResponse<>(false, "User not found", null));
+			}
+			if (!mobile.equals(StringUtils.trimToEmpty(user.getMobileNo()))) {
+				return ResponseEntity.badRequest().body(new ApiResponse<>(false,
+						"Selected user does not belong to this mobile number", null));
+			}
+
+			String otpError = validateLoginOtp(mobile, otp);
+			if (otpError != null) {
+				return ResponseEntity.badRequest()
+						.body(new ApiResponse<>(false, otpError, null));
+			}
+
+			UserDetails userDetails = securityUserDetailsService.loadUserByUsername(user.getUsername());
+			if (!userDetails.isEnabled()) {
+				return ResponseEntity.badRequest()
+						.body(new ApiResponse<>(false, "Account is disabled", null));
+			}
+
+			LoginSessionData data = issueSuccessSession(user, userDetails, userDetails.getUsername(), response);
+			clearLoginOtp(mobile);
+			logger.info("[LOGIN-OTP] success username='{}' roles='{}'", data.getUsername(), data.getRole());
+			return ResponseEntity.ok(new ApiResponse<>(true, "Login Successful", data));
+		} catch (UsernameNotFoundException e) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "User not found", null));
+		} catch (Exception e) {
+			logger.error("[LOGIN-OTP] error", e);
+			return ResponseEntity.internalServerError()
+					.body(new ApiResponse<>(false, "Unable to verify OTP. Please try again.", null));
+		}
+	}
+
+	/**
+	 * Forgot Password. Checks the OTP from /mpmartv/generateOtpForLogin and saves
+	 * the password the user typed. Does not issue a login token.
+	 */
+	@PostMapping("/forgot-password/reset")
+	public ResponseEntity<ApiResponse<Object>> forgotPasswordReset(@RequestBody Map<String, Object> body) {
+		String mobile = text(body, "mobile");
+		String userIdText = text(body, "userId");
+		String otp = text(body, "otp");
+		String newPassword = text(body, "newPassword");
+		String confirmPassword = text(body, "confirmPassword");
+
+		if (StringUtils.isAnyBlank(mobile, userIdText, otp, newPassword, confirmPassword)) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "Mobile, user, OTP and new password are required", null));
+		}
+		if (!newPassword.equals(confirmPassword)) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "New password and confirm password do not match", null));
+		}
+
+		final long userId;
+		try {
+			userId = Long.parseLong(userIdText);
+		} catch (NumberFormatException e) {
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "Invalid user id", null));
+		}
+
+		try {
+			Users user = userService.findById(userId);
+			if (user == null) {
+				return ResponseEntity.badRequest()
+						.body(new ApiResponse<>(false, "User not found", null));
+			}
+			if (!mobile.equals(StringUtils.trimToEmpty(user.getMobileNo()))) {
+				return ResponseEntity.badRequest().body(new ApiResponse<>(false,
+						"Selected user does not belong to this mobile number", null));
+			}
+
+			String otpError = validateLoginOtp(mobile, otp);
+			if (otpError != null) {
+				return ResponseEntity.badRequest()
+						.body(new ApiResponse<>(false, otpError, null));
+			}
+
+			userService.setPasswordFromForgotFlow(userId, newPassword);
+			clearLoginOtp(mobile);
+			logger.info("[FORGOT-PASSWORD] password updated userId={}", userId);
+			return ResponseEntity.ok(new ApiResponse<>(true, "Password updated successfully", null));
+		} catch (SUPBusinessException e) {
+			logger.warn("[FORGOT-PASSWORD] reset failed: {}", e.getMessage());
+			return ResponseEntity.badRequest()
+					.body(new ApiResponse<>(false, "Unable to reset password", null));
+		} catch (Exception e) {
+			logger.error("[FORGOT-PASSWORD] error", e);
+			return ResponseEntity.internalServerError()
+					.body(new ApiResponse<>(false, "Unable to reset password. Please try again.", null));
 		}
 	}
 
@@ -135,6 +242,69 @@ public class Auth2faController {
 			return ResponseEntity.internalServerError()
 					.body(new ApiResponse<>(false, "Unable to resend OTP. Please try again.", null));
 		}
+	}
+
+	private LoginSessionData issueSuccessSession(Users user, UserDetails userDetails, String username,
+			HttpServletResponse response) {
+		UsernamePasswordAuthenticationToken securityAuth =
+				new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+
+		String token = tokenService.createToken(securityAuth);
+		response.setHeader("Authorization", "Bearer " + token);
+
+		AuthTokenEntity tokenEntity = tokenRepository.findByTokenAndActive(token, true);
+		LocalDateTime expiryTime = tokenEntity != null ? tokenEntity.getExpiryTime() : null;
+		String roles = userDetails.getAuthorities().stream()
+				.map(GrantedAuthority::getAuthority)
+				.filter(a -> a.startsWith("ROLE_"))
+				.collect(Collectors.joining(","));
+
+		LoginSessionData data = new LoginSessionData();
+		data.setLoginStep("SUCCESS");
+		data.setUsername(username);
+		data.setUserId(user.getId());
+		data.setRole(roles);
+		data.setToken(token);
+		data.setDemography(user.getDistrict());
+
+		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
+		data.setExpiryTime(expiryTime != null ? expiryTime.format(formatter) : null);
+		return data;
+	}
+
+	/** Same 10-minute check as signup verifyOtp, without the hardcoded bypass. */
+	private String validateLoginOtp(String mobile, String otp) {
+		OtpGeneration otpFromDb = otpGenerationRepository.findByEmailIdMobileNo(mobile);
+		if (otpFromDb == null || otpFromDb.getOtp() == null || otpFromDb.getCreatedDate() == null) {
+			return "OTP not generated for this mobile number.";
+		}
+		long diffMinutes = (new Date().getTime() - otpFromDb.getCreatedDate().getTime()) / (1000 * 60);
+		if (diffMinutes > LOGIN_OTP_EXPIRY_MINUTES) {
+			return "OTP has expired. Please generate a new one.";
+		}
+		if (!otpFromDb.getOtp().toString().equals(otp.trim())) {
+			return "Invalid OTP. Please check and try again.";
+		}
+		return null;
+	}
+
+	private void clearLoginOtp(String mobile) {
+		try {
+			OtpGeneration otpFromDb = otpGenerationRepository.findByEmailIdMobileNo(mobile);
+			if (otpFromDb != null) {
+				otpGenerationRepository.delete(otpFromDb);
+			}
+		} catch (Exception e) {
+			logger.warn("[LOGIN-OTP] could not clear OTP after login");
+		}
+	}
+
+	private static String text(Map<String, Object> body, String key) {
+		if (body == null || body.get(key) == null) {
+			return null;
+		}
+		String value = String.valueOf(body.get(key)).trim();
+		return value.isEmpty() ? null : value;
 	}
 
 	private String mapErrorMessage(String code) {

@@ -49,6 +49,7 @@ import com.mapit.sup.service.DepartmentService;
 import com.mapit.sup.service.SubDepartmentService;
 import com.mapit.sup.service.UniformOrderService;
 import com.mapit.sup.service.UserService;
+import com.mapit.sup.trade.repository.WarehouseRepository;
 import com.mapit.sup.util.CertificateUtil;
 import com.mapit.sup.util.LoggedInUserDetailsUtill;
 import com.mapit.sup.util.SUPUtil;
@@ -78,6 +79,9 @@ public class CommonController {
 
 	@Autowired
     UniformOrderService uniformOrderService;
+
+	@Autowired
+	private WarehouseRepository warehouseRepository;
 
 
 	@Value("${document.root}")
@@ -171,6 +175,8 @@ public class CommonController {
 	
 		if(user != null && user.getUsername() != null) {
 			ProfileBean bean =  commonService.getLoggedInUserDetails(user,request);
+			String roleName = user.getAuthorities() != null ? user.getAuthorities().toString() : "";
+
 			if(bean != null && bean.getOffice() != null && bean.getOffice().getDemography() != null
 					&& bean.getOffice().getDemography().getDemographyTypeBean() != null
 					&& bean.getOffice().getDemography().getDemographyTypeBean().getDemographyTypeName() != null
@@ -191,6 +197,35 @@ public class CommonController {
 				if(districtName != null) {
 					b.setDistrictName(districtName);
 				}
+
+				// Warehouse: sidebar shows warehouse name; keep demography fields for menu filters
+				if (roleName.contains(Constants.ROLE_WAREHOUSE)
+						&& bean.getOffice().getOfficeId() != null) {
+					try {
+						String warehouseName = warehouseRepository.findNameByOfficeId(bean.getOffice().getOfficeId());
+						if (StringUtils.isNotBlank(warehouseName)) {
+							b.setOrgDisplayName(warehouseName);
+						} else if (districtName != null) {
+							b.setOrgDisplayName(districtName);
+						}
+					} catch (Exception e) {
+						logger.warn("fetchDemographyTypeDetails warehouse name lookup failed: {}", e.getMessage());
+						if (districtName != null) {
+							b.setOrgDisplayName(districtName);
+						}
+					}
+				} else if (districtName != null) {
+					b.setOrgDisplayName(districtName);
+				}
+				return b;
+			}
+
+			// SHG: no office demography — use group name for sidebar branding
+			if (roleName.contains(Constants.ROLE_SHG) && bean != null && bean.getShgBean() != null
+					&& bean.getShgBean().getSrlm() != null
+					&& StringUtils.isNotBlank(bean.getShgBean().getSrlm().getGroupName())) {
+				DemographyDetailsBean b = new DemographyDetailsBean();
+				b.setOrgDisplayName(bean.getShgBean().getSrlm().getGroupName());
 				return b;
 			}
 		}

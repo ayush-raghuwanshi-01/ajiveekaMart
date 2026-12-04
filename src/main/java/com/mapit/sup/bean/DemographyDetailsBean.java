@@ -9,6 +9,9 @@ public class DemographyDetailsBean {
 	//available only for district level users
 	private String districtName;
 
+	/** Org/geo/warehouse/SHG name for admin sidebar branding */
+	private String orgDisplayName;
+
 	public Long getDemograpgyTypeId() {
 		return demograpgyTypeId;
 	}
@@ -32,7 +35,13 @@ public class DemographyDetailsBean {
 	public void setDistrictName(String districtName) {
 		this.districtName = districtName;
 	}
-	
-	
+
+	public String getOrgDisplayName() {
+		return orgDisplayName;
+	}
+
+	public void setOrgDisplayName(String orgDisplayName) {
+		this.orgDisplayName = orgDisplayName;
+	}
 
 }
