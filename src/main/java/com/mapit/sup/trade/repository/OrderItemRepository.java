@@ -18,10 +18,12 @@ import com.mapit.sup.trade.entity.OrderItemStatus;
 public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 	
 	
-	@Query(value = "SELECT * FROM tbl_order_items oi " +
-            "WHERE oi.warehouse_id = :warehouseId", 
-    nativeQuery = true)
-List<OrderItem> findAllByWarehouseId(@Param("warehouseId") Long warehouseId);
+	@Query(value = "SELECT oi.* FROM tbl_order_items oi "
+			+ "INNER JOIN tbl_orders o ON o.order_id = oi.order_id "
+			+ "WHERE oi.warehouse_id = :warehouseId "
+			+ "ORDER BY o.order_date DESC, o.order_id DESC, oi.order_item_id ASC",
+			nativeQuery = true)
+	List<OrderItem> findAllByWarehouseId(@Param("warehouseId") Long warehouseId);
 
 	// select sum(quantity) as product_delivered
 	// from tbl_order_items

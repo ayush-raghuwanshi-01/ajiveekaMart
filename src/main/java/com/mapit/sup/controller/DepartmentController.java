@@ -127,7 +127,6 @@ import jakarta.servlet.http.HttpServletResponse;
 public class DepartmentController {
 	public static final Logger logger = LoggerFactory.getLogger(DepartmentController.class);
 	private RedirectStrategy redirectStrategy = new DefaultRedirectStrategy();
-	private User user;
 	// private static final String UPLOAD_DIR = "D:\\ResponsePdfFile"; // Change
 	// this to your desired directory
 	@Value("${applicationDeploymentServerName}")
@@ -272,7 +271,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/home", method = RequestMethod.GET)
 	public ModelAndView viewHome(HttpServletRequest request, Model model) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 
 		Locale locale = (Locale) request.getSession().getAttribute(SessionLocaleResolver.LOCALE_SESSION_ATTRIBUTE_NAME);
 
@@ -336,7 +335,7 @@ public class DepartmentController {
 
 		System.out.println("Inside viewDashboard().........");
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying dashboard", user.getUsername(), user.getAuthorities());
 
 		ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -350,7 +349,6 @@ public class DepartmentController {
 		}
 		ModelAndView modelAndView = new ModelAndView("department/dashboard");
 		modelAndView.addObject("isPermissionToDownLoadReport", isPermissionToDownLoadReport);
-		user = SUPUtil.getUserDetail();
 		if (user != null) {
 			logger.info("User - {}, Role - {} - Displaying home page", user.getUsername(), user.getAuthorities());
 			Users userEntity = userService.findByUserName(user.getUsername());
@@ -367,7 +365,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/welcome", method = RequestMethod.GET)
 	public ModelAndView viewWelcome(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying welcome", user.getUsername(), user.getAuthorities());
 
 		ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -389,7 +387,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/viewSchool", method = RequestMethod.GET)
 	public ModelAndView viewSchool(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/viewSchool");
 		return modelAndView;
@@ -399,7 +397,7 @@ public class DepartmentController {
 //	@RequestMapping(value = "/viewSHG", method = RequestMethod.GET)
 //	public ModelAndView viewSHG(HttpServletRequest request) {
 //
-//		user = SUPUtil.getUserDetail();
+//		User user = SUPUtil.getUserDetail();
 //		logger.info("User - {}, Role - {} - Displaying viewSHG page", user.getUsername(), user.getAuthorities());
 //
 //		ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -471,7 +469,7 @@ public class DepartmentController {
 	@GetMapping("/viewSHG")
 	public ResponseEntity<?> viewSHG(HttpServletRequest request) {
 
-	     user = SUPUtil.getUserDetail();
+	     User user = SUPUtil.getUserDetail();
 	    logger.info("User - {}, Role - {} - Displaying viewSHG page", user.getUsername(), user.getAuthorities());
 
 	    ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -530,7 +528,7 @@ public class DepartmentController {
 //		@GetMapping("/viewSHGData")
 //		public ResponseEntity<?> viewSHGData(HttpServletRequest request) {
 //
-//		     user = SUPUtil.getUserDetail();
+//		     User user = SUPUtil.getUserDetail();
 //		    logger.info("User - {}, Role - {} - Displaying viewSHG page", user.getUsername(), user.getAuthorities());
 //
 //		    ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -602,7 +600,7 @@ public class DepartmentController {
 		@GetMapping("/viewSHGData")
 		public ResponseEntity<?> viewSHGData(HttpServletRequest request) {
 
-		    user = SUPUtil.getUserDetail();
+		    User user = SUPUtil.getUserDetail();
 
 		    logger.info(
 		            "User - {}, Role - {} - Displaying viewSHG page",
@@ -940,7 +938,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/shgSchoolMapping", method = RequestMethod.GET)
 	public ModelAndView shgSchoolMapping(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgSchool Mapping page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/shgSchoolMapping");
@@ -951,7 +949,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/viewMyDepartmentUser", method = RequestMethod.GET)
 	public ModelAndView viewMyDepartmentUser(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSHG page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/viewMyDepartmentUser");
 
@@ -1007,7 +1005,7 @@ public class DepartmentController {
 	
 /*	@RequestMapping(value = "/viewUniformOrder", method = RequestMethod.GET)
 	public ModelAndView viewUniformOrder(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		String isSRLM = "N";
 		if (user != null) {
@@ -1062,7 +1060,7 @@ public class DepartmentController {
 //**************************removing view uniform order draft reference************************
 /*	@RequestMapping(value = "/viewUniformOrderDraft", method = RequestMethod.GET)
 	public ModelAndView viewUniformOrderDraft(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewUniformOrderDraft Page", user.getUsername(),
 				user.getAuthorities());
 		String isSRLM = "N";
@@ -1100,7 +1098,7 @@ public class DepartmentController {
 //********************removing initiateAdvancePayment reference***********************************
 /*	@RequestMapping(value = "/initiateAdvancePayment", method = RequestMethod.GET)
 	public ModelAndView initiateAdvancePayment(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/initiateAdvancePayment");
 		String isPermissionGenerateBulkFile = "N";
@@ -1137,7 +1135,7 @@ public class DepartmentController {
 //***********************removing initiateAdvancePaymentPFMS reference***********************************
 /*	@RequestMapping(value = "/initiateAdvancePaymentPFMS", method = RequestMethod.GET)
 	public ModelAndView initiateAdvancePaymentPFMS(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/initiateAdvancePaymentPFMS");
 		String isPermissionGenerateBulkFile = "N";
@@ -1171,7 +1169,7 @@ public class DepartmentController {
 //********************************************************************************************************
 	@RequestMapping(value = "/orderCancellation", method = RequestMethod.GET)
 	public ModelAndView orderCancellation(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/orderCancellation");
 		String isPermissionGenerateBulkFile = "N";
@@ -1205,7 +1203,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/cancelOrder", method = RequestMethod.GET)
 	public ModelAndView cancelOrder(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/cancelOrder");
 		String isPermissionGenerateBulkFile = "N";
@@ -1242,7 +1240,7 @@ public class DepartmentController {
 	
 /*	@RequestMapping(value = "/initiateFinalPaymentPFMS", method = RequestMethod.GET)
 	public ModelAndView initiateFinalPaymentPFMS(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/initiateFinalPaymentPFMS");
 		String isPermissionGenerateBulkFile = "N";
@@ -1278,7 +1276,7 @@ public class DepartmentController {
 //*********************************************************************************************
 	/*
 	 * @RequestMapping(value = "/unmapping", method = RequestMethod.GET) public
-	 * ModelAndView unmapping() { user = SUPUtil.getUserDetail();
+	 * ModelAndView unmapping() { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Displaying viewSchool Page",
 	 * user.getUsername(), user.getAuthorities()); ModelAndView modelAndView = new
 	 * ModelAndView("department/unmapping");
@@ -1316,7 +1314,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/bankmaster", method = RequestMethod.GET)
 	public ModelAndView bankmaster() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/bankmaster");
 
@@ -1325,7 +1323,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/sessionMaster", method = RequestMethod.GET)
 	public ModelAndView sessionMaster() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/sessionMaster");
 
@@ -1334,7 +1332,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/viewSHGsrlm", method = RequestMethod.GET)
 	public ModelAndView viewSHGsrlm() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/viewSHGsrlm");
 
@@ -1343,7 +1341,7 @@ public class DepartmentController {
 //***************removing SULM reference*********************************************************
 /*	@RequestMapping(value = "/viewSHGsulm", method = RequestMethod.GET)
 	public ModelAndView viewSHGsulm() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/viewSHGsulm");
 
@@ -1352,7 +1350,7 @@ public class DepartmentController {
 //************************************************************************************************
 	@RequestMapping(value = "/initiateIntermediatePayment", method = RequestMethod.GET)
 	public ModelAndView initiateIntermediatePayment(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/initiateIntermediatePayment");
 		String isPermissionGenerateBulkFile = "N";
@@ -1385,7 +1383,7 @@ public class DepartmentController {
 //**************************removing initiateFinalPayment**************************************	
 /*	@RequestMapping(value = "/initiateFinalPayment", method = RequestMethod.GET)
 	public ModelAndView initiateFinalPayment(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/initiateFinalPayment");
 		String isPermissionGenerateBulkFile = "N";
@@ -1423,7 +1421,7 @@ public class DepartmentController {
 
 	public ModelAndView viewUniformColor(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/viewUniformColor");
 		return modelAndView;
@@ -1435,7 +1433,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/viewPaymentFile", method = RequestMethod.GET)
 	public ModelAndView viewPaymentFile(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying view Payment File status Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/viewPaymentFile");
@@ -1448,7 +1446,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/viewPaymentFilePFMS", method = RequestMethod.GET)
 	public ModelAndView viewPaymentFilePFMS(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying view Payment File status Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/viewPaymentFilePFMS");
@@ -1460,7 +1458,7 @@ public class DepartmentController {
 //*********************removing unmapping reference************************************
 /*	@RequestMapping(value = "/unmapping", method = RequestMethod.GET)
 	public ModelAndView unmapping() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/unmapping");
 
@@ -1474,7 +1472,7 @@ public class DepartmentController {
 	 * public ModelAndView paymentFileDetail(@PathVariable String id,
 	 * HttpServletRequest request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Displaying Payment File Detail Page",
 	 * user.getUsername(), user.getAuthorities()); ModelAndView modelAndView = new
 	 * ModelAndView("department/paymentFileDetail"); // String reqParam =
@@ -1505,7 +1503,7 @@ public class DepartmentController {
 	 * RequestMethod.GET) public ModelAndView paymentFileDetailPFMS(@PathVariable
 	 * String id, HttpServletRequest request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Displaying Payment File Detail Page",
 	 * user.getUsername(), user.getAuthorities()); ModelAndView modelAndView = new
 	 * ModelAndView("department/paymentFileDetailPFMS");
@@ -1544,7 +1542,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/paymentFileDetailsForView/{id}", method = RequestMethod.GET)
 	public ModelAndView paymentFileDetailsForView(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Payment File Detail Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/paymentFileDetailsForView");
@@ -1576,7 +1574,7 @@ public class DepartmentController {
 	 * @RequestMapping(value = "/fetchPaymentFileDetailByFileId/{id}", method =
 	 * RequestMethod.GET, produces = "application/json;charset=UTF-8") public String
 	 * fetchPaymentFileDetailByFileId(@PathVariable String id, HttpServletRequest
-	 * request) { user = SUPUtil.getUserDetail();
+	 * request) { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Displaying Payment File Detail Page",
 	 * user.getUsername(), user.getAuthorities());
 	 * 
@@ -1597,7 +1595,7 @@ public class DepartmentController {
 	 * @RequestMapping(value = "/fetchPaymentFileDetailByFileIdPFMS/{id}", method =
 	 * RequestMethod.GET, produces = "application/json;charset=UTF-8") public String
 	 * fetchPaymentFileDetailByFileIdPFMS(@PathVariable String id,
-	 * HttpServletRequest request) { user = SUPUtil.getUserDetail();
+	 * HttpServletRequest request) { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Displaying Payment File Detail Page",
 	 * user.getUsername(), user.getAuthorities());
 	 * 
@@ -1623,7 +1621,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchPaymentFileDetail(HttpServletRequest
 	 * request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching Fetch Payment File Detail ",
 	 * user.getUsername(), user.getAuthorities()); PaymentFileDeatailJson json = new
 	 * PaymentFileDeatailJson(); // String sessionId = "1"; try { String
@@ -1680,7 +1678,7 @@ public class DepartmentController {
 	 * RequestMethod.GET)
 	 * 
 	 * @ResponseBody public String fetchPaymentFileInformation(HttpServletRequest
-	 * request) throws Exception { user = SUPUtil.getUserDetail();
+	 * request) throws Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching Payment File Information",
 	 * user.getUsername(), user.getAuthorities()); PaymentFileJson json = new
 	 * PaymentFileJson(); String sessionId = "1";
@@ -1742,7 +1740,7 @@ public class DepartmentController {
 	 * 
 	 * @ResponseBody public String
 	 * fetchPaymentFileInformationPFMS(HttpServletRequest request) throws Exception
-	 * { user = SUPUtil.getUserDetail();
+	 * { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching Payment File Information",
 	 * user.getUsername(), user.getAuthorities()); PaymentFileJson json = new
 	 * PaymentFileJson();
@@ -1870,7 +1868,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/officersInfoXlsExport", method = RequestMethod.POST)
 	public void searchBox(HttpServletRequest request, HttpServletResponse response) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetching User Details for Edit Profile", user.getUsername(),
 				user.getAuthorities());
 
@@ -1879,7 +1877,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/fetchDepartmentUserDetail", method = RequestMethod.GET)
 	public ProfileBean fetchDepartmentUserDetail(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetching User Details for Edit Profile", user.getUsername(),
 				user.getAuthorities());
 		return commonService.getLoggedInUserDetails(user, request);
@@ -1889,7 +1887,7 @@ public class DepartmentController {
 	 * @RequestMapping(value = "/fetchUniformColorList", method = RequestMethod.GET)
 	 * 
 	 * @ResponseBody public String fetchUniformColorList(HttpServletRequest request)
-	 * throws Exception { user = SUPUtil.getUserDetail();
+	 * throws Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My Department User List",
 	 * user.getUsername(), user.getAuthorities()); UniformColorJson jsonResponse =
 	 * new UniformColorJson();
@@ -1952,7 +1950,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/fetchMyDepartmentUser", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchMyDepartmentUser(HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
 		UserDepartmentJson jsonResponse = new UserDepartmentJson();
@@ -2034,7 +2032,7 @@ public class DepartmentController {
 	 * RequestMethod.GET)
 	 * 
 	 * @ResponseBody public String fetchSchoolInformation(HttpServletRequest
-	 * request) throws Exception { user = SUPUtil.getUserDetail();
+	 * request) throws Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolMasterJson json = new
 	 * SchoolMasterJson();
@@ -2097,7 +2095,7 @@ public class DepartmentController {
 	 * RequestMethod.GET)
 	 * 
 	 * @ResponseBody public String fetchSchoolBucketByLocation(HttpServletRequest
-	 * request) throws Exception { user = SUPUtil.getUserDetail();
+	 * request) throws Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolMasterJson json = new
 	 * SchoolMasterJson();
@@ -2176,7 +2174,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchOrderInformation(HttpServletRequest request)
 	 * throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2244,7 +2242,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchOrderInformationMaker(HttpServletRequest
 	 * request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2311,7 +2309,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchDraftOrderInformation(HttpServletRequest
 	 * request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching fetchDraftOrderInformation ",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2378,7 +2376,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchInitiateAdvancePayment(HttpServletRequest
 	 * request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2447,7 +2445,7 @@ public class DepartmentController {
 
 	/*
 	 * @RequestMapping(value = "/updatePaymentStatus", method = RequestMethod.GET)
-	 * public ModelAndView updatePaymentStatus() { user = SUPUtil.getUserDetail();
+	 * public ModelAndView updatePaymentStatus() { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Displaying viewSchool Page",
 	 * user.getUsername(), user.getAuthorities()); ModelAndView modelAndView = new
 	 * ModelAndView("department/updatePaymentStatus");
@@ -2463,7 +2461,7 @@ public class DepartmentController {
 	 * fetchInitiateAdvancePaymentPFMS(HttpServletRequest request) throws Exception
 	 * {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2532,7 +2530,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchOrderCancel(HttpServletRequest request)
 	 * throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2602,7 +2600,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchProjectedAdvancePayment(HttpServletRequest
 	 * request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); // SchoolUniformOrderJson json =
 	 * new SchoolUniformOrderJson(); ResponseBeanProjectedAdvancePayment response =
@@ -2672,7 +2670,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchInitiateFinalPaymentPFMS(HttpServletRequest
 	 * request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2737,7 +2735,7 @@ public class DepartmentController {
 	 * fetchInitiateIntermediatePayment(HttpServletRequest request) throws Exception
 	 * {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2799,7 +2797,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchInitiateFinalPayment(HttpServletRequest
 	 * request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities()); SchoolUniformOrderJson json = new
 	 * SchoolUniformOrderJson();
@@ -2861,7 +2859,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchSchoolClassInformation(HttpServletRequest
 	 * request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information",
 	 * user.getUsername(), user.getAuthorities()); List<SchoolClassDetailsBean> json
 	 * = null; try { Long SchCode = Long.parseLong(request.getParameter("SchCode"));
@@ -2881,7 +2879,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchFileDetailsByOrderId(HttpServletRequest
 	 * request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information",
 	 * user.getUsername(), user.getAuthorities()); List<SbiFileDetailBean> json =
 	 * null; try { String orderId = request.getParameter("OrderId"); json =
@@ -2896,7 +2894,7 @@ public class DepartmentController {
 	@ResponseBody
 	public String fetchCertificateDetails(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information", user.getUsername(),
 				user.getAuthorities());
 		UserDepartmentBean json = null;
@@ -2916,7 +2914,7 @@ public class DepartmentController {
 	@RequestMapping(value = "fetchSRLMSHGsMemberInformation", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchSRLMSHGsMemberInformation(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information", user.getUsername(),
 				user.getAuthorities());
 		List<SrlmSHGMemberBean> json = null;
@@ -2937,7 +2935,7 @@ public class DepartmentController {
 	 * RequestMethod.GET)
 	 * 
 	 * @ResponseBody public String fetchWCDSHGsMemberInformation(HttpServletRequest
-	 * request) { user = SUPUtil.getUserDetail();
+	 * request) { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information",
 	 * user.getUsername(), user.getAuthorities()); List<WcdSHGMemberBean> json =
 	 * null; try { String shgGroupCode = request.getParameter("shgGroupCode"); json
@@ -2953,7 +2951,7 @@ public class DepartmentController {
 	 * RequestMethod.GET)
 	 *
 	 * @ResponseBody public String fetchSRLMSHGsInformationSchool(HttpServletRequest
-	 * request) throws Exception { user = SUPUtil.getUserDetail();
+	 * request) throws Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My Department User List",
 	 * user.getUsername(), user.getAuthorities()); SRLMSHGsJson jsonResponse = new
 	 * SRLMSHGsJson();
@@ -3013,7 +3011,7 @@ public class DepartmentController {
 	 * RequestMethod.GET)
 	 * 
 	 * @ResponseBody public String fetchWCDSHGsInformation(HttpServletRequest
-	 * request) throws Exception { user = SUPUtil.getUserDetail();
+	 * request) throws Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My Department User List",
 	 * user.getUsername(), user.getAuthorities()); WCDShgJson jsonResponse = new
 	 * WCDShgJson();
@@ -3069,7 +3067,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/fetchSRLMSHGsInformation", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchSRLMSHGsInformation(HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
 		SRLMSHGsJson jsonResponse = new SRLMSHGsJson();
@@ -3148,7 +3146,7 @@ public class DepartmentController {
 	 * RequestMethod.GET)
 	 * 
 	 * @ResponseBody public String fetchSULMSHGsInformation(HttpServletRequest
-	 * request) throws Exception { user = SUPUtil.getUserDetail();
+	 * request) throws Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My Department User List",
 	 * user.getUsername(), user.getAuthorities()); SULMSHGsJson jsonResponse = new
 	 * SULMSHGsJson();
@@ -3207,7 +3205,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchSULMSHGsMemberInformation(HttpServletRequest
 	 * request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information",
 	 * user.getUsername(), user.getAuthorities());
 	 * List<SulmShgBeneficiaryDetailsBean> json = null; try { String shgGroupCode =
@@ -3223,7 +3221,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/addDepartmentUser", method = RequestMethod.GET)
 	public ModelAndView viewDepartmentUser(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Add Department User Form", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/addDepartmentUser");
@@ -3234,7 +3232,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/addWCDShg", method = RequestMethod.GET)
 	public ModelAndView addWCDShg(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Add WCD Shg User Form", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/addWCDShg");
@@ -3247,7 +3245,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/uniformColor", method = RequestMethod.GET)
 	public ModelAndView uniformColor(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Add Department User Form", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/uniformColor");
@@ -3260,7 +3258,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/addUniformColor", method = RequestMethod.GET)
 	public ModelAndView addUniformColor(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Add Department User Form", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/addDepartmentUser");
@@ -3272,7 +3270,7 @@ public class DepartmentController {
 	public ResponseObject addDepartmentUser(@RequestBody UserDepartmentBean userDepartmentBean,
 			HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Adding ULB User data", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 		ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -3294,7 +3292,7 @@ public class DepartmentController {
 	 * public ResponseObject addUniformColor(@RequestBody SchoolUniformColorBean
 	 * bean, HttpServletRequest request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Adding ULB User data",
 	 * user.getUsername(), user.getAuthorities()); ResponseObject response = new
 	 * ResponseObject(); ProfileBean userProfileBean =
@@ -3312,7 +3310,7 @@ public class DepartmentController {
 	@ResponseBody
 	public String fetchDepartmentDemoGraphyNextLevel(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Adding ULB User data", user.getUsername(), user.getAuthorities());
 		DemoGraphyJson json = null;
 		try {
@@ -3351,7 +3349,7 @@ public class DepartmentController {
 	@ResponseBody
 	public String fetchDepartmentDemoGraphyCurrentLevel(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Adding ULB User data", user.getUsername(), user.getAuthorities());
 		DemoGraphyJson json = null;
 		try {
@@ -3389,6 +3387,11 @@ public class DepartmentController {
 	@ResponseBody
 	public List<OfficeBean> fetchDepartmentOffice(HttpServletRequest request) {
 
+		User user = SUPUtil.getUserDetail();
+		if (user != null)
+			logger.info("User - {}, Role - {} - Fetching fetchDepartmentOffice", user.getUsername(),
+					user.getAuthorities());
+		
 		List<OfficeBean> officeBean = new ArrayList<OfficeBean>();
 		try {
 			String demographyStr = request.getParameter("demography");
@@ -3425,7 +3428,7 @@ public class DepartmentController {
 	@ResponseBody
 	public List<String> fetchSupplierByNameOrCode(@RequestParam(value = "query") String query,
 			@RequestParam(value = "sessionId") Long sessionId, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		if (user != null)
 			logger.info("User - {}, Role - {} - Fetching fetchSHGByNameOrCode", user.getUsername(),
 					user.getAuthorities());
@@ -3446,7 +3449,7 @@ public class DepartmentController {
 	@ResponseBody
 	public List<String> fetchIfscByNameOrCode(@RequestParam(value = "query") String query,
 			@RequestParam(value = "bank") String bank) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		if (user != null)
 			logger.info("User - {}, Role - {} - Fetching fetchSupplierByNameOrCode", user.getUsername(),
 					user.getAuthorities());
@@ -3462,7 +3465,7 @@ public class DepartmentController {
 	@RequestMapping(value = "fetchSchoolShgBucketData", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchSchoolShgBucketData(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData", user.getUsername(), user.getAuthorities());
 
 		// String id = SUPUtil.decryptParam("");
@@ -3483,7 +3486,7 @@ public class DepartmentController {
 	@RequestMapping(value = "fetchDashBoardData", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchDashBoardData(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch fetchDashBoardData", user.getUsername(), user.getAuthorities());
 
 		// String id = SUPUtil.decryptParam("");
@@ -3571,7 +3574,7 @@ public class DepartmentController {
 	@ResponseBody
 	public ResponseObject updateShg(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		// String shgCode = SUPUtil.decryptParam(request.getParameter("shgCode"));
 		String shgCode = request.getParameter("shgCode");
 		String approveRemark = request.getParameter("approveRemark");
@@ -3621,7 +3624,7 @@ public class DepartmentController {
 	 * @ResponseBody public ResponseObject FailedPaymentStatus(HttpServletRequest
 	 * request) {
 	 * 
-	 * user = SUPUtil.getUserDetail(); // String shgCode =
+	 * User user = SUPUtil.getUserDetail(); // String shgCode =
 	 * SUPUtil.decryptParam(request.getParameter("shgCode")); String orderId =
 	 * request.getParameter("orderId"); Map<String, String> requestMap = new
 	 * LinkedHashMap<String, String>(); requestMap.put("orderId", orderId);
@@ -3649,7 +3652,7 @@ public class DepartmentController {
 	@ResponseBody
 	public ResponseObject generateotp(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 		try {
@@ -3673,7 +3676,7 @@ public class DepartmentController {
 	@ResponseBody
 	public ResponseObject confirmOtp(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String otp = request.getParameter("otp");
 		Map<String, String> requestMap = new LinkedHashMap<String, String>();
 		requestMap.put("otp", otp);
@@ -3705,7 +3708,7 @@ public class DepartmentController {
 	@RequestMapping(value = "addShgInBucket", method = RequestMethod.GET)
 	@ResponseBody
 	public ResponseObject addShgInSulmBucket(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData", user.getUsername(), user.getAuthorities());
 		String ShgCodeStr = SUPUtil.decryptParam(request.getParameter("ShgCode"));
 		ResponseObject response = new ResponseObject();
@@ -3751,7 +3754,7 @@ public class DepartmentController {
 	 * ResponseObject confirmOrder(@RequestBody String classType, HttpServletRequest
 	 * request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * 
 	 * String remoteAddr = request.getHeader("X-Forwarded-For"); if (remoteAddr ==
 	 * null || "".equals(remoteAddr)) { remoteAddr = request.getRemoteAddr(); }
@@ -3813,7 +3816,7 @@ public class DepartmentController {
 	 * @ResponseBody public ResponseBean updateUniformOrder(HttpServletRequest
 	 * request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * 
 	 * String orderId = request.getParameter("orderId"); String deliveredQty =
 	 * request.getParameter("deliveredQty"); String rejectQty =
@@ -3880,7 +3883,7 @@ public class DepartmentController {
 	 * @ResponseBody public ResponseBean
 	 * updateUniformDeliveryByBrc(HttpServletRequest request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * 
 	 * String orderId = request.getParameter("orderId"); String deliverQty =
 	 * request.getParameter("deliverQty"); String totalQty =
@@ -3912,7 +3915,7 @@ public class DepartmentController {
 
 /*	@RequestMapping(value = "/addClassWiseUniformSize/{id}", method = RequestMethod.GET)
 	public ModelAndView addClassWiseUniformSize(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying addClassWiseUniformSize page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/addClassWiseUniformSize");
@@ -3922,7 +3925,7 @@ public class DepartmentController {
 	
 	@RequestMapping(value = "/editShgDetails/{id}", method = RequestMethod.GET)
 	public ModelAndView editShgDetails(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/editSULMShgForm");
 		return modelAndView;
@@ -3930,7 +3933,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/editSRLMShgDetails/{id}", method = RequestMethod.GET)
 	public ModelAndView editSRLMShgDetails(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/editSRLMShgForm");
 		return modelAndView;
@@ -3938,7 +3941,7 @@ public class DepartmentController {
 //*******************************************************************************************
 /*	@RequestMapping(value = "/editWCDShgDetails/{id}", method = RequestMethod.GET)
 	public ModelAndView editWCDShgDetails(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/editWCDShgForm");
 		return modelAndView;
@@ -3970,7 +3973,7 @@ public class DepartmentController {
 	 * fetchSchoolDetailsBySchCode(@PathVariable String schCode, HttpServletRequest
 	 * request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * 
 	 * String schoolCode = SUPUtil.decryptParam(schCode);
 	 * 
@@ -4007,7 +4010,7 @@ public class DepartmentController {
 	 * fetchSULMSHGsInformationForEdit(@PathVariable String shgCode,
 	 * HttpServletRequest request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * 
 	 * String encCode = SUPUtil.decryptParam(shgCode); SulmShgBean bean = null;
 	 * String[] arrOfStr = encCode.split("#~#", 2); String SulmshgCode =
@@ -4025,7 +4028,7 @@ public class DepartmentController {
 	@RequestMapping(value = "fetchSRLMSHGsInformationForEdit/{shgCode}", method = RequestMethod.GET)
 	public SrlmShgBean fetchSRLMSHGsInformationForEdit(@PathVariable String shgCode, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String encCode = SUPUtil.decryptParam(shgCode);
 		SrlmShgBean bean = null;
 		String[] arrOfStr = encCode.split("#~#", 2);
@@ -4060,7 +4063,7 @@ public class DepartmentController {
 	 * fetchWCDSHGsInformationForEdit(@PathVariable String shgCode,
 	 * HttpServletRequest request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * 
 	 * String encCode = SUPUtil.decryptParam(shgCode); WCDShgBean bean = null;
 	 * String[] arrOfStr = encCode.split("#~#", 2); String WCDshgCode = arrOfStr[0];
@@ -4094,7 +4097,7 @@ public class DepartmentController {
 	 * SchoolClassSizeDetailsBean bean, HttpServletRequest request) throws Exception
 	 * {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Inside addUniformSizeDetails method",
 	 * user.getUsername(), user.getAuthorities()); ResponseObject response = new
 	 * ResponseObject(); String errorMsg =
@@ -4112,7 +4115,7 @@ public class DepartmentController {
 	public ResponseObject addSchoolAuthInfo(@RequestBody SchoolMasterBean bean, HttpServletRequest request)
 			throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Inside addSchoolAuthInfo method", user.getUsername(),
 				user.getAuthorities());
 		ResponseObject response = new ResponseObject();
@@ -4144,7 +4147,7 @@ public class DepartmentController {
 	 * @ResponseBody public boolean fetchUniformClassSizeExists(HttpServletRequest
 	 * request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Inside fetchUniformClassSizeExists",
 	 * user.getUsername(), user.getAuthorities()); boolean existFlag = false; try {
 	 * String schCode = request.getParameter("schCode"); String classId =
@@ -4168,7 +4171,7 @@ public class DepartmentController {
 	 * RequestMethod.POST) public ResponseObject updateSchoolClassData(@RequestBody
 	 * SchoolClassDetailsBean bean, HttpServletRequest request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Inside updateSchoolClassData method",
 	 * user.getUsername(), user.getAuthorities()); ResponseObject response = new
 	 * ResponseObject(); String errorMsg =
@@ -4188,7 +4191,7 @@ public class DepartmentController {
 	 * finalizeSchoolInformation(@RequestBody SchoolMasterBean bean,
 	 * HttpServletRequest request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Inside finalizeSchoolInformation method",
 	 * user.getUsername(), user.getAuthorities()); ResponseObject response = new
 	 * ResponseObject(); ProfileBean userProfileBean =
@@ -4210,7 +4213,7 @@ public class DepartmentController {
 	 * deleteUniformSizeDetails(@PathVariable String id, HttpServletRequest request)
 	 * {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Inside deleteUniformSizeDetails method",
 	 * user.getUsername(), user.getAuthorities()); ResponseObject response = new
 	 * ResponseObject(); Long sizeId = Long.valueOf(SUPUtil.decryptParam(id));
@@ -4360,6 +4363,12 @@ public class DepartmentController {
 			remoteAddr = httpServletRequest.getRemoteAddr();
 		}
 
+		User user = SUPUtil.getUserDetail();
+		if (user != null)
+			logger.info("User - {}, Role - {} - Fetching UpdateSRLMSHGUniformStitching", user.getUsername(),
+					user.getAuthorities());
+		
+		
 		logger.info("User - {}, Role - {} - Inside finalizeSchoolInformation method", user.getUsername(),
 				user.getAuthorities());
 		ResponseObject response = new ResponseObject();
@@ -4444,7 +4453,7 @@ public class DepartmentController {
 	@ResponseBody
 	public String fetchDistrictDemography(HttpServletRequest request) {
 		// logger.info("Request received for state query");
-		// user = SUPUtil.getUserDetail();
+		// User user = SUPUtil.getUserDetail();
 		// logger.info("User - {}, Role - {} - fetch DemoGraphy Next Level",
 		// user.getUsername(), user.getAuthorities());
 		DemoGraphyJson json = null;
@@ -4647,7 +4656,7 @@ public class DepartmentController {
 	 * ResponseObject addWCDShg(@RequestBody WCDShgBean bean, HttpServletRequest
 	 * httpServletRequest) throws Exception {
 	 * 
-	 * logger.info("add WCD"); user = SUPUtil.getUserDetail(); ResponseObject
+	 * logger.info("add WCD"); User user = SUPUtil.getUserDetail(); ResponseObject
 	 * response = new ResponseObject(); try { ProfileBean userProfileBean =
 	 * commonService.getLoggedInUserDetails(user, httpServletRequest); String
 	 * errorMsg = sHGService.addWCDShg(bean, userProfileBean);
@@ -4676,7 +4685,7 @@ public class DepartmentController {
 	 * GenerateSupplyOrderBean bean, HttpServletRequest request, HttpServletResponse
 	 * response) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail(); GenerateSupplyOrderBean responseObject = new
+	 * User user = SUPUtil.getUserDetail(); GenerateSupplyOrderBean responseObject = new
 	 * GenerateSupplyOrderBean(); Long fileId = bean.getId(); String Path =
 	 * unsignedFilePath + Constants.SLASH; //
 	 * responseObject.setErrorMessage(Constants.DEFAULT_ERROR_RESPONSE); String
@@ -4790,7 +4799,7 @@ public class DepartmentController {
 	 * public void getDownloadPaymentCsv(HttpServletRequest request,
 	 * HttpServletResponse response) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
+	 * User user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
 	 * ", Role - " + user.getAuthorities() + " - Unlock Work");
 	 * 
 	 * try { if (user != null) { ProfileBean userProfileBean =
@@ -4969,7 +4978,7 @@ public class DepartmentController {
 	 * @RequestParam(value = "paymentType", required = true) String paymentType,
 	 * HttpServletRequest httpServletRequest) {
 	 * 
-	 * user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
+	 * User user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
 	 * ", Role - " + user.getAuthorities() + " - Unlock Work");
 	 * 
 	 * ResponseObject response = new ResponseObject();
@@ -5000,7 +5009,7 @@ public class DepartmentController {
 	 * @RequestParam(value = "paymentType", required = true) String paymentType,
 	 * HttpServletRequest httpServletRequest) {
 	 * 
-	 * user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
+	 * User user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
 	 * ", Role - " + user.getAuthorities() + " - Unlock Work");
 	 * 
 	 * ResponseObject response = new ResponseObject();
@@ -5066,7 +5075,7 @@ public class DepartmentController {
 	@ResponseBody
 	public ResponseObject approveCertificate(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		// String shgCode = SUPUtil.decryptParam(request.getParameter("shgCode"));
 		String shgCode = request.getParameter("username");
 		String approveRemark = request.getParameter("approveRemark");
@@ -5109,7 +5118,7 @@ public class DepartmentController {
 	@ResponseBody
 	public ResponseObject activeInactiveUser(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String username = request.getParameter("username");
 		String status = request.getParameter("status");
 		// String shgCode = request.getParameter("username");
@@ -5169,7 +5178,7 @@ public class DepartmentController {
 	@ResponseBody
 	public List<String> fetchIfscByNameOrCodeSRLM(@RequestParam(value = "query") String query,
 			@RequestParam(value = "bank") String bank) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		if (user != null)
 			logger.info("User - {}, Role - {} - Fetching fetchSupplierByNameOrCode", user.getUsername(),
 					user.getAuthorities());
@@ -5186,7 +5195,7 @@ public class DepartmentController {
 	 * @ResponseBody public List<String>
 	 * fetchIfscByNameOrCodeSULM(@RequestParam(value = "query") String query,
 	 * 
-	 * @RequestParam(value = "bank") String bank) { user = SUPUtil.getUserDetail();
+	 * @RequestParam(value = "bank") String bank) { User user = SUPUtil.getUserDetail();
 	 * if (user != null)
 	 * logger.info("User - {}, Role - {} - Fetching fetchSupplierByNameOrCode",
 	 * user.getUsername(), user.getAuthorities());
@@ -5210,7 +5219,7 @@ public class DepartmentController {
 			HttpServletRequest httpServletRequest) throws Exception {
 
 		logger.info("Inside  checkUncheckSchoolOrderClass method");
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 			String errorMsg = bucketSchoolShgService.checkUncheckSchoolOrderClass(classBean.getClassId(),
@@ -5241,7 +5250,7 @@ public class DepartmentController {
 	 * @RequestMapping(value = "setSessionInBucket", method = RequestMethod.GET)
 	 * 
 	 * @ResponseBody public ResponseObject setSessionInBucket(HttpServletRequest
-	 * request) { user = SUPUtil.getUserDetail();
+	 * request) { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData",
 	 * user.getUsername(), user.getAuthorities()); String sessionId =
 	 * request.getParameter("sessionId"); ResponseObject response = new
@@ -5266,7 +5275,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/orderDescriptionDetails", method = RequestMethod.GET)
 	public ModelAndView orderEarningDetails(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgSchool Mapping page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/orderDescriptionDetails");
@@ -5280,7 +5289,7 @@ public class DepartmentController {
 	 * 
 	 * @ResponseBody public List<String>
 	 * fetchOrderIdForAddingDesc(@RequestParam(value = "query") String query,
-	 * HttpServletRequest request) { user = SUPUtil.getUserDetail(); if (user !=
+	 * HttpServletRequest request) { User user = SUPUtil.getUserDetail(); if (user !=
 	 * null) { ProfileBean userProfileBean =
 	 * commonService.getLoggedInUserDetails(user, request); List<String> orderList =
 	 * uniformOrderService.getOrderIdForDescription(userProfileBean, query); return
@@ -5295,7 +5304,7 @@ public class DepartmentController {
 	 * @ResponseBody public ResponseObject addOrderDescription(OrderDescriptionBean
 	 * orderDescriptionBean, HttpServletRequest request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - raise requirement", user.getUsername(),
 	 * user.getAuthorities()); ResponseObject response = new ResponseObject();
 	 * ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user,
@@ -5330,7 +5339,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/viewOrderDescriptionDetails/{id}", method = RequestMethod.GET)
 	public ModelAndView viewOrderDescriptionDetails(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgSchool Mapping page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/viewOrderDescriptionDetails");
@@ -5372,7 +5381,7 @@ public class DepartmentController {
 //******************removing uniformDeliveryMis1 references********************************
 /*	@RequestMapping(value = "/uniformDeliveryMis1", method = RequestMethod.GET)
 	public ModelAndView uniformDeliveryMis1(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying view uniformDeliveryMis1 Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/uniformDeliveryMis1");
@@ -5385,7 +5394,7 @@ public class DepartmentController {
 	@ResponseBody
 	public String fetchUniformDeliveryMis1(HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching Fetch Payment File Detail ", user.getUsername(),
 				user.getAuthorities());
 		ResponseDataTableJson json = new ResponseDataTableJson();
@@ -5452,7 +5461,7 @@ public class DepartmentController {
 	//******************removing uniformDeliveryMis2 references********************************
 /*	@RequestMapping(value = "/uniformDeliveryMis2", method = RequestMethod.GET)
 	public ModelAndView uniformDeliveryMis2(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying view uniformDeliveryMis1 Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/uniformDeliveryMis2");
@@ -5466,7 +5475,7 @@ public class DepartmentController {
 	@ResponseBody
 	public String fetchUniformDeliveryMis2(HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching Fetch Payment File Detail ", user.getUsername(),
 				user.getAuthorities());
 		ResponseDataTableJson json = new ResponseDataTableJson();
@@ -5551,7 +5560,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/addSrlmSHG", method = RequestMethod.GET)
 	public ModelAndView addSHG(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("department/addSrlmSHG");
 		return modelAndView;
 	}
@@ -5560,7 +5569,7 @@ public class DepartmentController {
 	public ResponseObject addSrlmSHG(@RequestBody SrlmShgBean bean, HttpServletRequest request) throws Exception {
 		// logger.info("----------------------addSrlmSHG
 		// ShgOwnerName-----------------"+bean.getShgOwnerName());
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 			ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -5620,7 +5629,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/viewSrlmPG", method = RequestMethod.GET)
 	public ModelAndView viewPG(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying View PG Shg User Form", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/d");
@@ -5658,7 +5667,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/fetchSRLMPGsInformation", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchSRLMPGsInformation(HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
 		SRLMPGsJson jsonResponse = new SRLMPGsJson();
@@ -5728,7 +5737,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/initSrlmPg", method = RequestMethod.GET)
 	public SrlmPgBean initSrlmPg(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying initSrlm PG User Form", user.getUsername(),
 				user.getAuthorities());
 		SrlmPgBean bean = new SrlmPgBean();
@@ -5756,7 +5765,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/addSrlmPG", method = RequestMethod.GET)
 	public ModelAndView addSrlmPG(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Add Srlm PG User Form", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/addSrlmPG");
@@ -5767,7 +5776,7 @@ public class DepartmentController {
 	public ResponseObject addSrlmPG(@RequestBody SrlmPgBean bean, HttpServletRequest request) throws Exception {
 		// logger.info("----------------------addSrlmPG
 		// ShgOwnerName-----------------"+bean.getShgOwnerName());
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 			ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -5788,7 +5797,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/editSrlmPG/{id}", method = RequestMethod.GET)
 	public ModelAndView editSRLMPgDetails(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/editSrlmPG");
 		return modelAndView;
@@ -5797,7 +5806,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/fetchSRLMPGsInformationForEdit/{pgCode}", method = RequestMethod.GET)
 	public SrlmPgBean fetchSRLMPGsInformationForEdit(@PathVariable String pgCode, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String SRLMpgCode = SUPUtil.decryptParam(pgCode);
 		SrlmPgBean bean = null;
 
@@ -5813,7 +5822,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/viewSrlmFPO", method = RequestMethod.GET)
 	public ModelAndView viewFPO(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying View FPO Shg User Form", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/dashboard");
@@ -5851,7 +5860,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/fetchSRLMFPOsInformation", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchSRLMFPOsInformation(HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
 		SRLMFPOsJson jsonResponse = new SRLMFPOsJson();
@@ -5921,7 +5930,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/initSrlmFpo", method = RequestMethod.GET)
 	public SrlmFpoBean initSrlmFPO(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying initSrlm FPO User Form", user.getUsername(),
 				user.getAuthorities());
 		SrlmFpoBean bean = new SrlmFpoBean();
@@ -5949,7 +5958,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/addSrlmFPO", method = RequestMethod.GET)
 	public ModelAndView addSrlmFPO(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Add Srlm FPO User Form", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/addSrlmFPO");
@@ -5960,7 +5969,7 @@ public class DepartmentController {
 	public ResponseObject addSrlmFPO(@RequestBody SrlmFpoBean bean, HttpServletRequest request) throws Exception {
 		// logger.info("----------------------addSrlmFPO
 		// ShgOwnerName-----------------"+bean.getShgOwnerName());
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 			ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -5981,7 +5990,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/editSrlmFPO/{id}", method = RequestMethod.GET)
 	public ModelAndView editSRLMFpoDetails(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/editSrlmFPO");
 		return modelAndView;
@@ -5990,7 +5999,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/fetchSRLMFPOsInformationForEdit/{fpoCode}", method = RequestMethod.GET)
 	public SrlmFpoBean fetchSRLMFPOsInformationForEdit(@PathVariable String fpoCode, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String SRLMfpoCode = SUPUtil.decryptParam(fpoCode);
 		SrlmFpoBean bean = null;
 
@@ -6006,7 +6015,7 @@ public class DepartmentController {
 //************************************removing uniformOrderDetails reference*******************
 /*	@RequestMapping(value = "/classWiseUniformOrderDetails", method = RequestMethod.GET)
 	public ModelAndView orderReport(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying view order report Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/classWiseUniformOrderDetails");
@@ -6019,7 +6028,7 @@ public class DepartmentController {
 	@ResponseBody
 	public String fetchOrderReportDetails(HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching Fetch fetchOrderReportDetails ", user.getUsername(),
 				user.getAuthorities());
 		ResponseDataTableJson json = new ResponseDataTableJson();
@@ -6079,7 +6088,7 @@ public class DepartmentController {
 	//*************************************************************************************************
 	@RequestMapping(value = "/uniformPaymentOrderDetails", method = RequestMethod.GET)
 	public ModelAndView PaymentOrderReport(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying view payment order report Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/uniformPaymentOrderDetails");
@@ -6093,7 +6102,7 @@ public class DepartmentController {
 	 * @ResponseBody public String fetchPaymentOrderReportDetails(HttpServletRequest
 	 * request) throws Exception {
 	 * 
-	 * user = SUPUtil.getUserDetail(); logger.
+	 * User user = SUPUtil.getUserDetail(); logger.
 	 * info("User - {}, Role - {} - Fetching Fetch fetchPaymentOrderReportDetails ",
 	 * user.getUsername(), user.getAuthorities()); ResponseDataTableJson json = new
 	 * ResponseDataTableJson();
@@ -6148,7 +6157,7 @@ public class DepartmentController {
 	 * 
 	 * @RequestPart("file") MultipartFile file, HttpServletRequest request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * 
 	 * logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData",
 	 * user.getUsername(), user.getAuthorities()); ResponseObject response = new
@@ -6195,7 +6204,7 @@ public class DepartmentController {
 	 * public ResponseObject initiateOrderApprove(@RequestParam(value = "workids",
 	 * required = true) String orderIds, HttpServletRequest httpServletRequest) {
 	 * 
-	 * user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
+	 * User user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
 	 * ", Role - " + user.getAuthorities() + " - Unlock Work");
 	 * 
 	 * ResponseObject response = new ResponseObject();
@@ -6221,7 +6230,7 @@ public class DepartmentController {
 	 * ResponseObject draftOrderApprove(@RequestParam(value = "workids", required =
 	 * true) String orderIds, HttpServletRequest httpServletRequest) {
 	 *
-	 * user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
+	 * User user = SUPUtil.getUserDetail(); logger.info("User - " + user.getUsername() +
 	 * ", Role - " + user.getAuthorities() + " - Unlock Work");
 	 *
 	 * ResponseObject response = new ResponseObject();
@@ -6245,7 +6254,7 @@ public class DepartmentController {
 	@RequestMapping(value = "/draftOrderFileDetail", method = RequestMethod.GET)
 	public ModelAndView draftOrderFileDetail(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying vdraftOrderFileDetail Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/draftOrderFileDetail");
@@ -6258,7 +6267,7 @@ public class DepartmentController {
 	 * RequestMethod.GET)
 	 * 
 	 * @ResponseBody public String fetchDraftOrderFileInformation(HttpServletRequest
-	 * request) throws Exception { user = SUPUtil.getUserDetail();
+	 * request) throws Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching fetchDraftOrderFileInformation",
 	 * user.getUsername(), user.getAuthorities()); InitiateDraftOrderFileJson json =
 	 * new InitiateDraftOrderFileJson();
@@ -6324,7 +6333,7 @@ public class DepartmentController {
 	 * RequestMethod.GET) public ModelAndView initiateDraftOrderFile(@PathVariable
 	 * String id, HttpServletRequest request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Displaying initiateDraftOrderFile Page",
 	 * user.getUsername(), user.getAuthorities()); ModelAndView modelAndView = new
 	 * ModelAndView("department/initiateDraftOrderFile"); // String reqParam =
@@ -6362,7 +6371,7 @@ public class DepartmentController {
 	 * @RequestMapping(value = "/fetchDraftOrderFileDetailByFileId/{id}", method =
 	 * RequestMethod.GET, produces = "application/json;charset=UTF-8") public String
 	 * fetchDraftOrderFileDetailByFileId(@PathVariable String id, HttpServletRequest
-	 * request) { user = SUPUtil.getUserDetail(); logger.
+	 * request) { User user = SUPUtil.getUserDetail(); logger.
 	 * info("User - {}, Role - {} - Displaying getInitiateOrderDraftInformation Page"
 	 * , user.getUsername(), user.getAuthorities());
 	 * 
@@ -6394,7 +6403,7 @@ public class DepartmentController {
 	 * @RequestPart("date") String date, @RequestPart("file") MultipartFile file,
 	 * HttpServletRequest request) {
 	 * 
-	 * user = SUPUtil.getUserDetail();
+	 * User user = SUPUtil.getUserDetail();
 	 * 
 	 * logger.info("User - {}, Role - {} - fetch approveDraftOrdderStatus",
 	 * user.getUsername(), user.getAuthorities()); ResponseObject response = new
@@ -6448,7 +6457,7 @@ public class DepartmentController {
 //**********************removing upload response file**********************************
 /*	@RequestMapping(value = "/uploadResponseFile", method = RequestMethod.GET)
 	public ModelAndView uploadResponseFile() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/uploadResponseFile");
 		System.out.println("responseFile");
@@ -6460,7 +6469,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/bulkUploadVendorId", method = RequestMethod.GET)
 	public ModelAndView bulkUploadVendorId(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/bulkUploadVendorId");
 		/*
@@ -6497,7 +6506,7 @@ public class DepartmentController {
 	//*****************removing uploadPDF reference******************************
 /*	@RequestMapping(value = "/uploadPdfFile", method = RequestMethod.GET)
 	public ModelAndView uploadPdfFile() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/uploadPdfFile");
 
@@ -6506,7 +6515,7 @@ public class DepartmentController {
 //**********************************************************************************
 	@RequestMapping(value = "/uploadVendorId", method = RequestMethod.GET)
 	public ModelAndView uploadVendorId() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/uploadVendorId");
 
@@ -6628,7 +6637,7 @@ public class DepartmentController {
 	 * MediaType.APPLICATION_JSON_VALUE) public @ResponseBody String
 	 * uploadPDFAdvancePaymentFlag(@RequestBody UploadResponseDTO[]
 	 * uploadResponseDTOs) { Gson gson1 = new
-	 * GsonBuilder().setPrettyPrinting().create(); user = SUPUtil.getUserDetail();
+	 * GsonBuilder().setPrettyPrinting().create(); User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Displaying viewSchool Page",
 	 * user.getUsername(), user.getAuthorities()); response =
 	 * service.saveResponse(uploadResponseDTOs);
@@ -6641,7 +6650,7 @@ public class DepartmentController {
 /*
 	@RequestMapping(value = "/ConfirmPaymentStatus", method = RequestMethod.GET)
 	public ModelAndView ConfirmPaymentStatus() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/ConfirmPaymentStatus");
 
@@ -6650,7 +6659,7 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/confirmPaymentStatus", method = RequestMethod.GET)
 	public ModelAndView confirmPaymentStatus() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/confirmPaymentStatus");
 
@@ -6659,7 +6668,7 @@ public class DepartmentController {
 //****************************************************************************************
 	@RequestMapping(value = "/bankMaster", method = RequestMethod.GET)
 	public ModelAndView bankMaster() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/bankMaster");
 
@@ -6673,7 +6682,7 @@ public class DepartmentController {
 	 * 
 	 * @ResponseBody public String
 	 * fetchPaymentStatusCheckerInformation(HttpServletRequest request) throws
-	 * Exception { user = SUPUtil.getUserDetail();
+	 * Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities());
 	 * UploadPDFResponseAdvancePaymentFlagJson json = new
@@ -6736,7 +6745,7 @@ public class DepartmentController {
 	//*****************removing payment status reference*********************************
 /*	@RequestMapping(value = "/PaymentStatus", method = RequestMethod.GET)
 	public ModelAndView PaymentStatus() {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying viewSchool Page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/PaymentStatus");
 
@@ -6763,7 +6772,7 @@ public class DepartmentController {
 /*	@RequestMapping(value = "/approvalPaymentStatus", method = RequestMethod.GET)
 	public ModelAndView approvalPaymentStatus() {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying approvalPaymentStatus Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("department/approvalPaymentStatus");
@@ -6779,7 +6788,7 @@ public class DepartmentController {
 	 * 
 	 * @ResponseBody public String
 	 * fetchPaymentStatusApprovalInformation(HttpServletRequest request) throws
-	 * Exception { user = SUPUtil.getUserDetail();
+	 * Exception { User user = SUPUtil.getUserDetail();
 	 * logger.info("User - {}, Role - {} - Fetching My School Information",
 	 * user.getUsername(), user.getAuthorities());
 	 * UploadPDFResponseAdvancePaymentFlagJson json = new
@@ -7242,7 +7251,7 @@ public class DepartmentController {
 	@ResponseBody
 	public String fetchOrderDetailsForCancellation(HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My School Information", user.getUsername(), user.getAuthorities());
 		CancelledOrderJson json = new CancelledOrderJson();
 

@@ -174,32 +174,8 @@ public class WarehouseServiceImpl implements WarehouseService {
 
     @Override
     public Warehouse addWarehouse(WarehouseRequestDto warehouseRequestDto) {
-    	
-    	
-    	
-    	Office o = new Office();
-        o.setOfficeTypeId(2L); //Default 2 for warehouse
-        o.setSubDepartmentId(2L);
-        o.setOfficeNameEng(warehouseRequestDto.getWarehouseNameEnglish());
-        o.setOfficeNameHi(warehouseRequestDto.getWarehouseNameHindi());
-        o.setStateDemographyId(1L);
-        o.setBlockDemographyId(1L);
-        o.setDemographyId(1L);
-        o.setDistrictDemographyId(1l);
-        o.setEducationblockDemographyId(1L);	
-        o.setLocalbodyDemographyId(1l);
-        o.setIsActive(1l);
-        
-        
-        officeRepository.save(o);
 
-        Warehouse warehouse=new Warehouse();
-
-//        Office office = officeRepository.findByOfficeId(warehouseRequestDto.getOfficeId());
-//        if(office==null){
-//            throw new EntityNotFoundException("Invalid office Id");
-//        }
-
+        // Validate before any DB write so bad requests never leave orphan Office rows.
         if (warehouseRequestDto.getWarehouseNameEnglish()==null
                 ||warehouseRequestDto.getWarehouseNameEnglish().isEmpty()
                 ||warehouseRequestDto.getAddress()==null
@@ -214,7 +190,6 @@ public class WarehouseServiceImpl implements WarehouseService {
                 ||warehouseRequestDto.getPincode().isEmpty()
                 ||warehouseRequestDto.getCity()==null
                 ||warehouseRequestDto.getCity().isEmpty()
-                //||warehouseRequestDto.getOfficeId()==null
         ){
             throw new EntityNotFoundException ("Null field not allowed");
         }
@@ -231,30 +206,41 @@ public class WarehouseServiceImpl implements WarehouseService {
             throw new EntityNotFoundException(msg);
         }
 
-        warehouse.setName(warehouseRequestDto.getWarehouseNameEnglish());               // ✅ REQUIRED
+        Long districtDemoId = pinLookup.getDistrictId() != null
+                ? pinLookup.getDistrictId().longValue()
+                : 1L;
+
+        Office o = new Office();
+        o.setOfficeTypeId(2L); //Default 2 for warehouse
+        o.setSubDepartmentId(2L);
+        o.setOfficeNameEng(warehouseRequestDto.getWarehouseNameEnglish());
+        o.setOfficeNameHi(warehouseRequestDto.getWarehouseNameHindi());
+        o.setStateDemographyId(1L);
+        o.setBlockDemographyId(1L);
+        o.setDemographyId(districtDemoId);
+        o.setDistrictDemographyId(districtDemoId);
+        o.setEducationblockDemographyId(1L);
+        o.setLocalbodyDemographyId(1L);
+        o.setIsActive(1L);
+
+        officeRepository.save(o);
+
+        Warehouse warehouse=new Warehouse();
+        warehouse.setName(warehouseRequestDto.getWarehouseNameEnglish());
         warehouse.setAddress(warehouseRequestDto.getAddress());
         warehouse.setPincode(pincode);
         warehouse.setCity(warehouseRequestDto.getCity().trim());
         warehouse.setContactPerson(warehouseRequestDto.getContactPerson());
         warehouse.setContactMobile(warehouseRequestDto.getContactMobile());
         warehouse.setCreatedBy(warehouseRequestDto.getCreatedBy());
-        
+
         warehouse.setOffice(o);
-        warehouse.setCode("1");
+        warehouse.setCode(String.valueOf(o.getOfficeId() != null ? o.getOfficeId() : 1L));
         warehouse.setStateDemographyId(1L);
-        warehouse.setDistrictDemographyId(1L);
+        warehouse.setDistrictDemographyId(districtDemoId);
         warehouse.setBlockDemographyId(1L);
         warehouse.setLocalbodyDemographyId(1L);
         warehouse.setCreatedDate(new Date());
-        
-        
-        
-        
-        
-        
-    
-        
-
 
         return warehouseRepository.save(warehouse);
     }

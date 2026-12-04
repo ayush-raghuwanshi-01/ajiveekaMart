@@ -101,8 +101,6 @@ import jakarta.servlet.http.HttpServletRequest;
 public class MpMartDepartmentController {
 	public static final Logger logger = LoggerFactory.getLogger(MpMartDepartmentController.class);
 
-	private User user;
-
 	@Autowired
 	private CategoryRepository categoryRepository;
 	@Autowired
@@ -163,7 +161,7 @@ public class MpMartDepartmentController {
 	@ResponseBody
 	public List<String> fetchSupplierByNameOrCode(@RequestParam(value = "query") String query,
 			HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		if (user != null)
 			logger.info("User - {}, Role - {} - Fetching fetchSHGByNameOrCodeForProductMapping", user.getUsername(),
 					user.getAuthorities());
@@ -195,7 +193,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "addShgInBucket2", method = RequestMethod.GET)
 	@ResponseBody
 	public ResponseObject addShgInSulmBucket(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData", user.getUsername(), user.getAuthorities());
 		String ShgCodeStr = SUPUtil.decryptParam(request.getParameter("ShgCode"));
 
@@ -474,8 +472,8 @@ public class MpMartDepartmentController {
 	        
 	     //   REGISTRATION CHECK (NEW LOGIC)
 	        SHGRegistrationDetails regBean =
-	        		shgRegistrationDetailsRepository.findByShgGroupCode(groupCode);
 
+	        		shgRegistrationDetailsRepository.findByShgGroupCode(groupCode);
 	        if (regBean == null) {
 	            ShgBean notRegistered = new ShgBean();
 	            notRegistered.setIsData("NA");
@@ -569,7 +567,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/shgProductMapping", method = RequestMethod.GET)
 	public ModelAndView shgProductMapping(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgProductMapping  page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/shgProductMapping");
@@ -592,7 +590,7 @@ public class MpMartDepartmentController {
 		}
 
 		logger.info("Inside  submitProductMapping method");
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 
@@ -615,7 +613,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/shgProductMappingApproval", method = RequestMethod.GET)
 	public ModelAndView shgProductMappingApproval(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgProductMapping  page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/viewSHGProductList");
@@ -626,7 +624,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/shgProductMappingList", method = RequestMethod.GET)
 	public ModelAndView shgProductMappingList(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgProductMapping  page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/viewSHGProductListBlock");
@@ -638,7 +636,7 @@ public class MpMartDepartmentController {
 	@ResponseBody
 	public String fetchMyProductMappingList(HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		SRLMSHGProducListJson jsonResponse = new SRLMSHGProducListJson();
 
 		int rowCounts = 0;
@@ -710,7 +708,7 @@ public class MpMartDepartmentController {
 
 	@ResponseBody
 	public String fetchSRLMSHGsProductList(HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 
 		SRLMSHGProducListJson jsonResponse = new SRLMSHGProducListJson();
 
@@ -781,7 +779,7 @@ public class MpMartDepartmentController {
 	@ResponseBody
 	public ResponseObject updateShgProductList(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		// String shgCode = SUPUtil.decryptParam(request.getParameter("shgCode"));
 		String shgCode = request.getParameter("shgCode");
 		String approveRemark = request.getParameter("approveRemark");
@@ -827,7 +825,7 @@ public class MpMartDepartmentController {
 	@ResponseBody
 	public ResponseObject updateRequirementList(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		// String shgCode = SUPUtil.decryptParam(request.getParameter("shgCode"));
 		String shgCode = request.getParameter("shgCode");
 		String approveRemark = request.getParameter("approveRemark");
@@ -872,7 +870,7 @@ public class MpMartDepartmentController {
 
 	@GetMapping(value = "/shgProductDetails/{productIdEnc}")
 	public ModelAndView shgProductDetails(@PathVariable String productIdEnc, HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("mpmart/shgProductDetails");
 		String url = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort()
 				+ request.getRequestURI(); // + "?" + request.getQueryString();
@@ -886,7 +884,7 @@ public class MpMartDepartmentController {
 
 //	@GetMapping(value = "/productDetails/{id}")
 //	public ModelAndView productDetails(@PathVariable String id, HttpServletRequest request, Model model) {
-//		user = SUPUtil.getUserDetail();
+//		User user = SUPUtil.getUserDetail();
 //		Long productId = Long.parseLong(id);
 //		ModelAndView modelAndView = new ModelAndView("trade/productDetails");
 //		
@@ -898,7 +896,7 @@ public class MpMartDepartmentController {
 
 	@GetMapping(value = "/productDetailss/{id}")
 	public ProductMappingBean productDetails(@PathVariable String id, HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		Long productId = Long.parseLong(id);
 //		ModelAndView modelAndView = new ModelAndView("trade/productDetails");
 //		
@@ -910,7 +908,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/requirementList/{id}")
 	public ModelAndView requirementList(@PathVariable String id, HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		Long productId = Long.parseLong(id);
 		ModelAndView modelAndView = new ModelAndView("trade/requirementList");
 
@@ -922,7 +920,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "fetchSRLMSHGsMemberInformationProductList", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchSRLMSHGsMemberInformationProductList(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information", user.getUsername(),
 				user.getAuthorities());
 		List<ProductSHGMemberMappingBean> json = null;
@@ -943,7 +941,7 @@ public class MpMartDepartmentController {
 //		 @RequestMapping(value = "/fetchProductDescList/{productId}", method = RequestMethod.GET)
 //			@ResponseBody
 //			public String fetchProductDescList( @PathVariable String productId,HttpServletRequest request) throws Exception {
-//				user = SUPUtil.getUserDetail();
+//				User user = SUPUtil.getUserDetail();
 //				logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(), user.getAuthorities());
 //				SRLMSHGDescriptionListJson jsonResponse = new SRLMSHGDescriptionListJson();
 //
@@ -1014,7 +1012,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/requirementListUser", method = RequestMethod.GET)
 	public ModelAndView requirementListUser(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgProductMapping  page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/requirementListUser");
@@ -1025,7 +1023,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/memberActivityList", method = RequestMethod.GET)
 	public ModelAndView memberActivityList(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgProductMapping  page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/memberActivityList");
@@ -1036,7 +1034,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/memberActivity", method = RequestMethod.GET)
 	public ModelAndView memberActivity(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgProductMapping  page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/memberActivity");
@@ -1047,7 +1045,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/memberActivityNew/{id}", method = RequestMethod.GET)
 	public ModelAndView memberActivityNew(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying shgProductMapping  page ", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/memberActivityNew");
@@ -1058,7 +1056,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/fetchProductReqListUser", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchProductReqListUser(HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
 		SRLMSHGDescriptionListJson jsonResponse = new SRLMSHGDescriptionListJson();
@@ -1133,7 +1131,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/fetchPendingReqListUser", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchPendingReqListUser(HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
 		SRLMSHGDescriptionListJson jsonResponse = new SRLMSHGDescriptionListJson();
@@ -1209,7 +1207,7 @@ public class MpMartDepartmentController {
 			HttpServletRequest httpServletRequest) throws Exception {
 
 		logger.info("Inside  submitProductMapping method");
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 
@@ -1231,7 +1229,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/viewMemberActivity/{id}/{memberName}", method = RequestMethod.GET)
 	public ModelAndView viewMemberActivity(@PathVariable String id, @PathVariable String memberName,
 			HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 
 		ModelAndView modelAndView = new ModelAndView("trade/viewMemberActivity");
@@ -1244,7 +1242,7 @@ public class MpMartDepartmentController {
 	public List<ShgSrlmMemberActivityBean> viewMemberAllActivity(@PathVariable String memberCode,
 			HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		// String memcode = SUPUtil.decryptParam(memberCode);
 		List<ShgSrlmMemberActivityBean> bean = null;
 
@@ -1285,7 +1283,7 @@ public class MpMartDepartmentController {
 	@ResponseBody
 	public ResponseObject deleteUser(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Deleting User", user.getUsername(), user.getAuthorities());
 		String activityId = request.getParameter("activityId");
 		String memberCode = request.getParameter("memberCode");
@@ -1309,7 +1307,7 @@ public class MpMartDepartmentController {
 			throws Exception {
 
 		logger.info("Inside  submitProductMapping method");
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 
@@ -1330,14 +1328,14 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/manageCategory", method = RequestMethod.GET)
 	public ModelAndView manageCategory(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/manageCategory");
 		return modelAndView;
 	}
 
 	@GetMapping(value = "/fetchcategoryList", produces = "application/json;charset=UTF-8")
 	public String fetchUserList(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
 		String parentId = request.getParameter("parentId");
@@ -1366,7 +1364,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/addCategory", method = RequestMethod.GET)
 	public ModelAndView addCategory(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/addCategoryForm");
 		return modelAndView;
 	}
@@ -1383,7 +1381,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/editCategoryForm/{id}", method = RequestMethod.GET)
 	public ModelAndView editCategoryForm(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/editCategoryForm");
 		return modelAndView;
@@ -1391,7 +1389,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/saveCategory", method = RequestMethod.POST)
 	public ResponseObject saveCategory(CategoryBean assetBean, HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = categoryService.addCategory(request, assetBean);
 		if (response != null) {
@@ -1406,7 +1404,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "fetchCategory/{id}", method = RequestMethod.GET)
 	public CategoryBean fetchCategory(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String categoryId = SUPUtil.decryptParam(id);
 		CategoryBean bean = null;
 
@@ -1424,28 +1422,30 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/editCategory", method = RequestMethod.POST)
 	public ResponseObject editCategory(CategoryBean assetBean, HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = categoryService.editCategory(request, assetBean);
-		if (response != null) {
-			response.setSuccessMessage("Category saved successfully!");
-		} else {
+		if (response == null) {
 			response = new ResponseObject();
-			response.setSuccessMessage("Error in save category!");
+			response.setErrorMessage("Error in save category!");
+		} else if (response.getErrorMessage() == null || response.getErrorMessage().isBlank()) {
+			if (response.getSuccessMessage() == null || response.getSuccessMessage().isBlank()) {
+				response.setSuccessMessage("Category saved successfully!");
+			}
 		}
 		return response;
 	}
 
 	@RequestMapping(value = "/manageProduct", method = RequestMethod.GET)
 	public ModelAndView manageProduct(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/manageProduct");
 		return modelAndView;
 	}
 
 	@GetMapping(value = "/fetchProductListShow", produces = "application/json;charset=UTF-8")
 	public String fetchProductListShow(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
 		String parentId = request.getParameter("emailId");
@@ -1474,7 +1474,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/addProduct", method = RequestMethod.GET)
 	public ModelAndView addProduct(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/addProductForm");
 		return modelAndView;
 	}
@@ -1482,7 +1482,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/saveProduct", method = RequestMethod.POST)
 	public ResponseObject saveProduct(@RequestBody ProductMasterBean prodBean, HttpServletRequest request)
 			throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = productMasterService.addProduct(request, prodBean);
 		if (response != null) {
@@ -1496,7 +1496,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/editProductForm/{id}", method = RequestMethod.GET)
 	public ModelAndView editProductForm(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/editProductForm");
 		return modelAndView;
@@ -1505,7 +1505,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "fetchProduct/{id}", method = RequestMethod.GET)
 	public ProductMasterBean fetchProduct(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String productId = SUPUtil.decryptParam(id);
 		ProductMasterBean bean = null;
 
@@ -1524,21 +1524,23 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/editProduct", method = RequestMethod.POST)
 	public ResponseObject editProduct(@RequestBody ProductMasterBean productBean, HttpServletRequest request)
 			throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = productMasterService.editProduct(request, productBean);
-		if (response != null) {
-			response.setSuccessMessage("Category saved successfully!");
-		} else {
+		if (response == null) {
 			response = new ResponseObject();
-			response.setSuccessMessage("Error in save category!");
+			response.setErrorMessage("Error in save product!");
+		} else if (response.getErrorMessage() == null || response.getErrorMessage().isBlank()) {
+			if (response.getSuccessMessage() == null || response.getSuccessMessage().isBlank()) {
+				response.setSuccessMessage("Product saved successfully!");
+			}
 		}
 		return response;
 	}
 
 	@RequestMapping(value = "/editProductMappingDetails/{id}", method = RequestMethod.GET)
 	public ModelAndView editProductMappingDetails(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String productId = SUPUtil.decryptParam(id);
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/editProductMappingDetails");
@@ -1551,7 +1553,7 @@ public class MpMartDepartmentController {
 	 *
 	 * @PathVariable String id, HttpServletRequest request) {
 	 *
-	 * user = SUPUtil.getUserDetail(); String productId = SUPUtil.decryptParam(id);
+	 * User user = SUPUtil.getUserDetail(); String productId = SUPUtil.decryptParam(id);
 	 * ProductMappingBean bean =null;
 	 *
 	 * try { if(user!=null) { bean =
@@ -1560,7 +1562,7 @@ public class MpMartDepartmentController {
 	 */
 	@RequestMapping(value = "fetchProductMappingListForEdit/{id}", method = RequestMethod.GET)
 	public ProductMappingBean fetchProductMappingList(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String productId = SUPUtil.decryptParam(id);
 		ProductMappingBean bean = null;
 		try {
@@ -1578,7 +1580,7 @@ public class MpMartDepartmentController {
 
 		System.out.println("Inside  submitProductMapping method");
 		logger.info("Inside  submitProductMapping method");
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 
@@ -1616,7 +1618,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/buyersList", method = RequestMethod.GET)
 	public ModelAndView buyersList(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/buyersList");
 		return modelAndView;
 	}
@@ -1641,7 +1643,7 @@ public class MpMartDepartmentController {
 //	@RequestMapping(value = "/fetchBuyersList", method = RequestMethod.GET)
 //	@ResponseBody
 //	public String fetchBuyersList(HttpServletRequest request) throws Exception {
-//		user = SUPUtil.getUserDetail();
+//		User user = SUPUtil.getUserDetail();
 //		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 //				user.getAuthorities());
 //		CustomerListJson jsonResponse = new CustomerListJson();
@@ -1711,14 +1713,14 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/activityCategory", method = RequestMethod.GET)
 	public ModelAndView activityCategory(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/manageActivityCategory");
 		return modelAndView;
 	}
 
 	@GetMapping(value = "/fetchActivityCategoryList", produces = "application/json;charset=UTF-8")
 	public String fetchActivityCategoryList(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
 		String name = request.getParameter("name");
@@ -1748,7 +1750,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/addActivityCategory", method = RequestMethod.GET)
 	public ModelAndView addActivityCategory(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/addActivityCategoryForm");
 		return modelAndView;
 	}
@@ -1756,7 +1758,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/saveActivityCategory", method = RequestMethod.POST)
 	public ResponseObject saveActivityCategory(ActivityCategoryBean assetBean, HttpServletRequest request)
 			throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = categoryService.addActivityCategory(request, assetBean);
 		if (response != null) {
@@ -1770,7 +1772,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/editActivityCategoryForm/{id}", method = RequestMethod.GET)
 	public ModelAndView editActivityCategoryForm(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/editActivityCategoryForm");
 		return modelAndView;
@@ -1779,7 +1781,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "fetchActivityCategory/{id}", method = RequestMethod.GET)
 	public ActivityCategoryBean fetchActivityCategory(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String categoryId = SUPUtil.decryptParam(id);
 		ActivityCategoryBean bean = null;
 
@@ -1797,14 +1799,14 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/manageActivity", method = RequestMethod.GET)
 	public ModelAndView manageActivity(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/manageActivity");
 		return modelAndView;
 	}
 
 	@GetMapping(value = "/fetchActivityListShow", produces = "application/json;charset=UTF-8")
 	public String fetchActivityListShow(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
 		String parentId = request.getParameter("emailId");
@@ -1833,14 +1835,14 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/addActivity", method = RequestMethod.GET)
 	public ModelAndView addActivity(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/addActivityForm");
 		return modelAndView;
 	}
 
 	@RequestMapping(value = "/saveActivity", method = RequestMethod.POST)
 	public ResponseObject saveActivity(ActivityListBean prodBean, HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = mpMartService.addActivity(request, prodBean);
 		if (response != null) {
@@ -1854,7 +1856,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/editActivityForm/{id}", method = RequestMethod.GET)
 	public ModelAndView editActivityForm(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/editActivityForm");
 		return modelAndView;
@@ -1863,7 +1865,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "fetchActivity/{id}", method = RequestMethod.GET)
 	public ActivityListBean fetchActivity(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String productId = SUPUtil.decryptParam(id);
 		ActivityListBean bean = null;
 		try {
@@ -1880,7 +1882,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/editActivity", method = RequestMethod.POST)
 	public ResponseObject editActivity(ActivityListBean productBean, HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = mpMartService.editActivity(request, productBean);
 		if (response != null) {
@@ -1894,7 +1896,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/addNewActivity/{id}", method = RequestMethod.GET)
 	public ModelAndView addNewActivity(@PathVariable String id, HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying edit page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/addNewActivity");
 		return modelAndView;
@@ -1903,7 +1905,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "fetchActivityData/{id}", method = RequestMethod.GET)
 	public ProductSHGMemberMappingBean fetchActivityData(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		// String productId = SUPUtil.decryptParam(id);
 		ProductSHGMemberMappingBean bean = new ProductSHGMemberMappingBean();
 
@@ -1925,7 +1927,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/fetchMemberActivityList", method = RequestMethod.GET)
 	@ResponseBody
 	public String fetchMemberActivityList(HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
 		MemberActivityListJson jsonResponse = new MemberActivityListJson();
@@ -2000,7 +2002,7 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/MpMartMis1", method = RequestMethod.GET)
 	public ModelAndView MpMartMis1(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying view MpMartMis1 Page", user.getUsername(),
 				user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/MpMartMis1");
@@ -2011,7 +2013,7 @@ public class MpMartDepartmentController {
 	@ResponseBody
 	public String fetchMpMartMis1(HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching Fetch Payment File Detail ", user.getUsername(),
 				user.getAuthorities());
 		ResponseDataTableJson json = new ResponseDataTableJson();
@@ -2079,7 +2081,7 @@ public class MpMartDepartmentController {
 	@RequestMapping(value = "/updateActivityCategory", method = RequestMethod.POST)
 	public ResponseObject updateActivityCategory(ActivityCategoryBean assetBean, HttpServletRequest request)
 			throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = categoryService.updateActivityCategory(request, assetBean);
 		if (response != null) {
@@ -2113,7 +2115,7 @@ public class MpMartDepartmentController {
 	 public String fetchServiceProviderList(
 	         HttpServletRequest request) throws Exception {
 
-	     user = SUPUtil.getUserDetail();
+	     User user = SUPUtil.getUserDetail();
 	     ProfileBean userProfileBean =
 	    	        commonService.getLoggedInUserDetails(user, request);
 	     
@@ -2190,6 +2192,7 @@ public class MpMartDepartmentController {
 	         @RequestParam(defaultValue = "10") Integer iDisplayLength,
 	         HttpServletRequest request) {
 		 
+		 User user = SUPUtil.getUserDetail();
 		 ProfileBean userProfileBean =
 			        commonService.getLoggedInUserDetails(user, request);
 
@@ -2228,7 +2231,7 @@ public class MpMartDepartmentController {
 	 @PostMapping("/districtServiceRequest")
 	 public ResponseEntity<?> requestService(HttpServletRequest request) {
 
-		 user = SUPUtil.getUserDetail();
+		 User user = SUPUtil.getUserDetail();
 		    logger.info("User - {}, Role - {} - Displaying viewSHG page", user.getUsername(), user.getAuthorities());
 		   // System.out.println("hh user -->"+ user);
 			
@@ -2244,7 +2247,7 @@ public class MpMartDepartmentController {
 	 @GetMapping("/districtServiceRequest/myRequest")
 	    public ResponseObject getMyRequest(HttpServletRequest request) {
 
-	        user = SUPUtil.getUserDetail();
+	        User user = SUPUtil.getUserDetail();
 	        logger.info("User - {} - Fetching active district service request", user.getUsername());
 
 	        ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
@@ -2266,7 +2269,7 @@ public class MpMartDepartmentController {
 		         @RequestParam Long requestId,
 		         HttpServletRequest request) {
 
-			 user = SUPUtil.getUserDetail();
+			 User user = SUPUtil.getUserDetail();
 				if (user != null)
 					logger.info("User - {}, Role - {} - Fetching ", user.getUsername(),
 							user.getAuthorities());

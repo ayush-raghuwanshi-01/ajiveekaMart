@@ -13,4 +13,7 @@ public interface FeedbackService {
 
 	  public List<FeedbackRequestDTO> getReviewsByProductMasterId(Long productMasterId);
 	 public Map<String, Object> getReviewsWithSummary(Long productMasterId);
+
+	 List<FeedbackRequestDTO> getReviewsByInventoryId(Long inventoryId);
+	 Map<String, Object> getReviewsWithSummaryByInventoryId(Long inventoryId);
 }

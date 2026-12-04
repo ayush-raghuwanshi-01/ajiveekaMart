@@ -49,8 +49,6 @@ public class MasterController {
 
 	public static final Logger logger = LoggerFactory.getLogger(MasterController.class);
 
-	private User user;
-
 	@Autowired
 	private UserService userService;
 	
@@ -84,7 +82,7 @@ public class MasterController {
 		model.addAttribute("language", updatedLocale.toString());
 		model.addAttribute("key", "1234567891234567");
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("admin/adminHome");
 
 		if (user != null) {
@@ -121,14 +119,14 @@ public class MasterController {
 	
 	@RequestMapping(value = "/addCategory", method = RequestMethod.GET)
 	public ModelAndView addCategory(HttpServletRequest request, Model model) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/addCategoryForm");
 		return modelAndView;
 	}
 	
 	@RequestMapping(value = "/saveCategory", method = RequestMethod.POST)
 	public ResponseObject saveCategory( CategoryBean assetBean, HttpServletRequest request) throws Exception {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ResponseObject response = null;
 		response = categoryService.addCategory(request, assetBean);
 		if (response != null) {
@@ -142,7 +140,7 @@ public class MasterController {
 	
 	@GetMapping(value = "/fetchcategoryList", produces = "application/json;charset=UTF-8")
 	public String fetchUserList(HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
 		String parentId = request.getParameter("emailId");
@@ -172,14 +170,14 @@ public class MasterController {
 	@RequestMapping(value = "/manageUnit", method = RequestMethod.GET)
 	public ModelAndView manageUnit(HttpServletRequest request, Model model) {
 		
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("trade/manageUnit");
 		return modelAndView;
 	}
 	@RequestMapping(value = "/addUnitForm", method = RequestMethod.GET)
 	public ModelAndView addUnitForm(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying addUnitForm Form", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/addUnitForm");
 		return modelAndView;
@@ -188,7 +186,7 @@ public class MasterController {
 	@RequestMapping(value = "/addUnit", method = RequestMethod.POST)
 	public ResponseObject addUnit(@RequestBody UnitBean bean,HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Adding Unit data", user.getUsername(), user.getAuthorities());
 		ResponseObject response = null;
 		try{
@@ -216,7 +214,7 @@ public class MasterController {
 	public ModelAndView editUnitForm(
 			@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Edit Unit Form", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("trade/editUnit");
 		modelAndView.addObject("loggedInUserName", user.getUsername());
@@ -227,7 +225,7 @@ public class MasterController {
 	public ResponseObject editUnit(UnitBean bean,
 			HttpServletRequest request) throws Exception {
 
-		user =SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Updating Unit", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 		
@@ -254,7 +252,7 @@ public class MasterController {
 	
 	@RequestMapping(value = "/fetchUnit/{id}", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
 	public UnitBean fetchUnit(@PathVariable String id,HttpServletRequest request) {
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - get Unit ", user.getUsername(), user.getAuthorities());
 		String requestParam = SUPUtil.decryptParam(id);
 		Integer unitId = Integer.parseInt(requestParam);
@@ -267,7 +265,7 @@ public class MasterController {
 	@RequestMapping(value = "/fetchUnitList", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
 	public String fetchUnitList(HttpServletRequest request) {
 		
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetchUnitList", user.getUsername(), user.getAuthorities());
 		/*String roleCode = request.getParameter("roleCode");*/
 		String sSortCol = request.getParameter("iSortCol_0");

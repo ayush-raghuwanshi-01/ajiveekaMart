@@ -40,7 +40,7 @@ import com.mapit.sup.bean.ShgBean;
 import com.mapit.sup.bean.SubDepartmentBean;
 import com.mapit.sup.bean.UpdateMemberDetailsBean;
 import com.mapit.sup.constants.Constants;
-import com.mapit.sup.dto.ForgotPasswordOtpRequestDto;
+import com.mapit.sup.dto.LoginWithOtpRequestDto;
 import com.mapit.sup.entity.OtpGeneration;
 import com.mapit.sup.entity.Role;
 import com.mapit.sup.entity.SHGRegistrationDetails;
@@ -302,14 +302,16 @@ public class RegistrationController {
 					    mobileNo,
 					    Arrays.asList(userName)
 					);
-			 sendWhatsappMessageNotifications.sendWhatsappMessage(
-					 
-					 
+			 try {
+				 sendWhatsappMessageNotifications.sendWhatsappMessage(
 				        WhatsappEvent.SHG_REGISTRATION_SUCCESSFUL,
-				        "en", //language code
+				        "en",
 				        mobileNo,
 				        Arrays.asList(userName)
 				);
+			 } catch (Exception waEx) {
+				 logger.error("Failed WhatsApp SHG_REGISTRATION_SUCCESSFUL", waEx);
+			 }
 		 
 			//****************************************************************
 		} catch (Exception e) {
@@ -971,12 +973,14 @@ public class RegistrationController {
 //	    	}
 	    
 	    
-	    @PostMapping("/sendOtpForgotPassword")
-	    public ResponseEntity<Map<String, Object>> sendOtpForgotPassword(
-	            @RequestBody ForgotPasswordOtpRequestDto request) {
+    // NOTE: Path "/sendOtpForgotPassword" is legacy — actual flow is Login-with-OTP
+    // (OTP becomes the password). Path kept unchanged for old clients.
+    @PostMapping("/sendOtpForgotPassword")
+    public ResponseEntity<Map<String, Object>> sendOtpForLoginWithOtp(
+            @RequestBody LoginWithOtpRequestDto request) {
 
-	        return userService.sendOtpForgotPassword(request);
-	    }
+        return userService.sendOtpForLoginWithOtp(request);
+    }
 	
 	//************************************************************************************
 	
@@ -1220,12 +1224,14 @@ public class RegistrationController {
 //    }
 //}
 
+// NOTE: Path "generateOtpForLogin" is legacy — actual flow is Forgot Password
+// (OTP is set as temporary password, then user changes password). Path kept unchanged.
 @RequestMapping(value = "generateOtpForLogin", method = RequestMethod.GET)
 @ResponseBody
-public ResponseEntity<Map<String, Object>> generateOtpForLogin(
+public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
         @RequestParam("userId") Long userId) {
 
-    return userService.generateOtpForLogin(userId);
+    return userService.generateOtpForForgotPassword(userId);
 }
 	 
 	 //*****************************************************************
@@ -1435,18 +1441,22 @@ public ResponseEntity<Map<String, Object>> generateOtpForLogin(
                 logger.error("Failed SMS SHG_REGISTRATION_SUCCESSFUL", smsEx);
             }
 
-            logger.info("sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
+			logger.info("sendWhatsappMessage CALLED | event={} | lang={} | mobile={} | vars={}",
                     WhatsappEvent.SHG_REGISTRATION_SUCCESSFUL,
                     "en",
                     mobileNo,
                     Arrays.asList(userName));
 
-            sendWhatsappMessageNotifications.sendWhatsappMessage(
-                    WhatsappEvent.SHG_REGISTRATION_SUCCESSFUL,
-                    "en",
-                    mobileNo,
-                    Arrays.asList(userName)
-            );
+            try {
+                sendWhatsappMessageNotifications.sendWhatsappMessage(
+                        WhatsappEvent.SHG_REGISTRATION_SUCCESSFUL,
+                        "en",
+                        mobileNo,
+                        Arrays.asList(userName)
+                );
+            } catch (Exception waEx) {
+                logger.error("Failed WhatsApp SHG_REGISTRATION_SUCCESSFUL", waEx);
+            }
 
         } catch (Exception e) {
         	logger.error("Exception in RegisterSHG", e);

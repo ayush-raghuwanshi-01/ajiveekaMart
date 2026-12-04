@@ -6,7 +6,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +51,8 @@ import com.mapit.sup.srlmOnWheels.repository.ServiceProviderRepository;
 import com.mapit.sup.srlmOnWheels.service.SamagraService;
 import com.mapit.sup.srlmOnWheels.service.SrlmOnWheelsService;
 import com.mapit.sup.srlmOnWheels.util.PasswordGenerator;
+import com.mapit.sup.trade.enums.SmsEvent;
+import com.mapit.sup.trade.service.SendSmsMessageNotifications;
 
 @RestController
 @RequestMapping("/srlm-on-wheels")
@@ -77,6 +81,13 @@ public class SrlmOnWheelsController {
 
 	@Autowired
 	private MobileSharingValidationService mobileSharingValidationService;
+
+	@Autowired
+	private SendSmsMessageNotifications sendSmsMessageNotifications;
+
+	/** Staging/local only: when set, accepted as OTP bypass and optionally echoed in sendOtp. Prod must leave empty. */
+	@Value("${login.2fa.fixed-otp-value:}")
+	private String fixedOtpValue;
 
 	@PostMapping(value = "/registerServiceProvider", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseObject registerServiceProvider(@RequestParam("providerData") String providerData,
@@ -161,7 +172,10 @@ public class SrlmOnWheelsController {
 			response.put("errorMessage", "");
 			response.put("status", true);
 			response.put("message", "OTP sent successfully.");
-			response.put("otp", otp);
+			// Never return OTP in production; staging may echo when fixed-otp-value is configured.
+			if (StringUtils.isNotBlank(fixedOtpValue)) {
+				response.put("otp", otp);
+			}
 			return ResponseEntity.ok(response);
 
 		} catch (SUPBusinessException e) {
@@ -209,8 +223,11 @@ public class SrlmOnWheelsController {
 			return responseObject;
 		}
 
-		// Compare OTP
-		if (!otpFromDb.getOtp().toString().equals(otp.trim()) && !otp.trim().equals("1234")) {
+		// Compare OTP (staging fixed-otp-value only — never hardcode a public bypass)
+		boolean otpOk = otpFromDb.getOtp().toString().equals(otp.trim());
+		boolean stagingBypass = StringUtils.isNotBlank(fixedOtpValue)
+				&& fixedOtpValue.trim().equals(otp.trim());
+		if (!otpOk && !stagingBypass) {
 			responseObject.setErrorMessage("Invalid OTP. Please check and try again.");
 			responseObject.setMessage("Invalid OTP. Please check and try again.");
 			return responseObject;
@@ -241,10 +258,23 @@ public class SrlmOnWheelsController {
 		}
 
 		responseObject.setSuccessMessage("OTP verified successfully.");
-		responseObject.setNumber(otp);
 		responseObject.setStatus(true);
-		responseObject.setMessage("OTP verified successfully.");
-		responseObject.setPassword(password);
+		responseObject.setMessage("OTP verified successfully. Sign in with the temporary password, then change it.");
+		try {
+			String displayName = users.getName() != null ? users.getName() : mobile;
+			sendSmsMessageNotifications.sendSmsMessage(
+					SmsEvent.RESET_PASSWORD_SUCCESSFUL,
+					"en",
+					mobile,
+					List.of(displayName, password));
+		} catch (Exception ignore) {
+			// SMS failure must not fail the reset
+		}
+		// Never return plaintext password in production API responses.
+		// Staging (fixed-otp-value set) may echo it for local testing only.
+		if (StringUtils.isNotBlank(fixedOtpValue)) {
+			responseObject.setPassword(password);
+		}
 
 		return responseObject;
 

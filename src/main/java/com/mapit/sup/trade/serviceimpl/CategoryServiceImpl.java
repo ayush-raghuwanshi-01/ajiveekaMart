@@ -484,9 +484,16 @@ public class CategoryServiceImpl implements CategoryService {
 				return responseObject;
 			}
 			Category existingCategory = o.get();
-			
-			if (!"Active".equalsIgnoreCase(existingCategory.getIsEnabled())) {
-				responseObject.setErrorMessage("Inactive category cannot be reordered");
+
+			boolean currentlyActive = "Active".equalsIgnoreCase(existingCategory.getIsEnabled());
+			boolean requestInactive = bean.getIsEnabled() != null
+					&& "Inactive".equalsIgnoreCase(bean.getIsEnabled());
+
+			// Block Active → Inactive when any product is mapped under this cat/subcat (any status)
+			if (currentlyActive && requestInactive
+					&& hasMappedProducts(existingCategory.getId())) {
+				responseObject.setErrorMessage(
+						"Cannot inactive category: one or more products are mapped under this category/subcategory");
 				return responseObject;
 			}
 
@@ -496,7 +503,8 @@ public class CategoryServiceImpl implements CategoryService {
 			int oldOrder = existingCategory.getOrderBy();
 			int newOrder = bean.getOrderBy() != null ? bean.getOrderBy() : oldOrder;
 
-			if (newOrder != oldOrder) {
+			// Sibling reorder only among Active categories (Inactive reactivation skips reshuffle)
+			if (currentlyActive && newOrder != oldOrder) {
 
 				List<Category> siblings = categoryRepository.findByParentIdAndIsEnabled(parentId, "Active");
 
@@ -509,6 +517,8 @@ public class CategoryServiceImpl implements CategoryService {
 					categoryRepository.save(s);
 				});
 
+				existingCategory.setOrderBy(newOrder);
+			} else if (newOrder != oldOrder) {
 				existingCategory.setOrderBy(newOrder);
 			}
 
@@ -563,9 +573,10 @@ public class CategoryServiceImpl implements CategoryService {
 			}
 
 			categoryRepository.save(existingCategory);
-			logger.info("Saving category to DB | id={} | image={}", 
+			logger.info("Saving category to DB | id={} | image={} | isEnabled={}", 
 				    existingCategory.getId(), 
-				    existingCategory.getDefaultImage());
+				    existingCategory.getDefaultImage(),
+				    existingCategory.getIsEnabled());
 
 			responseObject.setSuccessMessage("Category updated successfully");
 			logger.info("Category updated | id={} | parentId={} | order {} → {}", existingCategory.getId(), parentId,
@@ -577,6 +588,24 @@ public class CategoryServiceImpl implements CategoryService {
 		}
 
 		return responseObject;
+	}
+
+	/**
+	 * True if this category or any of its child subcategories has at least one
+	 * SHG product mapping (any status).
+	 */
+	private boolean hasMappedProducts(Long categoryId) {
+		List<Long> categoryIds = new ArrayList<>();
+		categoryIds.add(categoryId);
+		List<Category> children = categoryRepository.findByParentId(categoryId);
+		if (children != null) {
+			for (Category child : children) {
+				categoryIds.add(child.getId());
+			}
+		}
+		long mappedCount = productMasterRepository.countMappedProductsByCategoryIds(categoryIds);
+		logger.info("Mapped product count for categoryId={} (incl children) = {}", categoryId, mappedCount);
+		return mappedCount > 0;
 	}
 	@Override
 	public ListBean getAllActivityCategories(Pageable pageable, String name, String status, Long parentId) {

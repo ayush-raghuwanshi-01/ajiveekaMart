@@ -207,7 +207,9 @@ public class SpringSecurityConfig {
 					"/api/cancellation/cancellation-reasons",
 					"/api/cancellation/return-reasons",
 					"/feedback/product/review/**",
-					"/department/pincode/**"
+					"/feedback/inventory/review/**",
+					"/department/pincode/**",
+					"/department/fetchBlockByDistrictSRLM/**"
 				).permitAll()
 				// Storefront (guest) reads inventory listing and single item; writes stay private under /api/**.
 				.requestMatchers(HttpMethod.GET, "/api/inventory", "/api/inventory/*").permitAll()
@@ -238,6 +240,22 @@ public class SpringSecurityConfig {
 					"/customer/**",
 					"/feedback/submitFeedback",
 					"/feedback/order-item/**"
+				).authenticated()
+				// Admin / ops mutations — must be authenticated (ahead of broad permitAll).
+				.requestMatchers(
+					"/department/**",
+					"/admin/**",
+					"/warehouse/**"
+				).authenticated()
+				.requestMatchers(
+					"/mpmart/updateOdopData/**"
+				).authenticated()
+				.requestMatchers(
+					"/srlm-on-wheels/changePassword",
+					"/srlm-on-wheels/sp/**",
+					"/srlm-on-wheels/getProviderProfile",
+					"/srlm-on-wheels/getLoggedInSpServicesList",
+					"/srlm-on-wheels/addProviderServices"
 				).authenticated()
 				.requestMatchers(
 					"/mpmartv/**",

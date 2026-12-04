@@ -43,9 +43,9 @@ public class PaymentDisbursementRepository {
         sql.append("   somd.shg_code AS shgCode, ");
         sql.append("   somd.shg_name AS shgName, ");
 
-        // Location Details
-        sql.append("   msd.district_name AS districtName, ");
-        sql.append("   nb.block_name_en AS blockName, ");
+        // Location Details (somd.district_id / block_id store demography ids)
+        sql.append("   COALESCE(d_dist.demography_name_eng, nd.district_name_en) AS districtName, ");
+        sql.append("   COALESCE(d_blk.demography_name_eng, nb.block_name_en) AS blockName, ");
 
         // Bank Details
         sql.append("   somd.account_number AS accountNumber, ");
@@ -78,11 +78,17 @@ public class PaymentDisbursementRepository {
         sql.append(" LEFT JOIN sanction_order_master som ");
         sql.append("   ON som.id = somd.sanction_order_master_id ");
 
-        // District
-        sql.append(" LEFT JOIN mst_service_district msd ");
-        sql.append("   ON msd.district_id = somd.district_id ");
+        // Demography (for MIS Dist/Block compQuery aliases d_dist / d_blk)
+        sql.append(" LEFT JOIN demography d_dist ");
+        sql.append("   ON d_dist.demographyid = somd.district_id ");
 
-        // Block
+        sql.append(" LEFT JOIN demography d_blk ");
+        sql.append("   ON d_blk.demographyid = somd.block_id ");
+
+        // NRLM names (fallback display)
+        sql.append(" LEFT JOIN nrlm_mst_district nd ");
+        sql.append("   ON nd.district_id = somd.district_id ");
+
         sql.append(" LEFT JOIN nrlm_mst_block nb ");
         sql.append("   ON nb.block_id = somd.block_id ");
 
@@ -185,8 +191,14 @@ public class PaymentDisbursementRepository {
         countSql.append(" LEFT JOIN sanction_order_master som ");
         countSql.append("   ON som.id = somd.sanction_order_master_id ");
 
-        countSql.append(" LEFT JOIN mst_service_district msd ");
-        countSql.append("   ON msd.district_id = somd.district_id ");
+        countSql.append(" LEFT JOIN demography d_dist ");
+        countSql.append("   ON d_dist.demographyid = somd.district_id ");
+
+        countSql.append(" LEFT JOIN demography d_blk ");
+        countSql.append("   ON d_blk.demographyid = somd.block_id ");
+
+        countSql.append(" LEFT JOIN nrlm_mst_district nd ");
+        countSql.append("   ON nd.district_id = somd.district_id ");
 
         countSql.append(" LEFT JOIN nrlm_mst_block nb ");
         countSql.append("   ON nb.block_id = somd.block_id ");

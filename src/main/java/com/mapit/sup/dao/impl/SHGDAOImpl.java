@@ -989,7 +989,7 @@ public class SHGDAOImpl implements SHGDAO {
 				+ "LEFT JOIN users AS UD "
 				+ "ON UD.id = SC.approved_by_district_user_id " +
 	    		    	    compQuery +
-	    		    	    " ORDER BY D.demography_name_eng, B.demography_name_eng " +
+	    		    	    " ORDER BY COALESCE(SC.created_date, SC.registration_date) DESC, SC.shg_group_code DESC " +
 	    		    	    "LIMIT ?, ?";
 	    
 

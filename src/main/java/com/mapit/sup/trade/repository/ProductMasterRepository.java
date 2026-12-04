@@ -138,6 +138,10 @@ public interface ProductMasterRepository extends JpaRepository<ProductMaster, Lo
 	List<ProductMaster> findByCategoryId(@Param("categoryId") Long categoryId);
    //**********************************************
 
+	@Query(value = "SELECT COUNT(*) FROM trade_product_supplier_mapping psm "
+			+ "INNER JOIN trade_product_master pm ON pm.id = psm.product_master_id "
+			+ "WHERE pm.category_id IN (:categoryIds)", nativeQuery = true)
+	long countMappedProductsByCategoryIds(@Param("categoryIds") List<Long> categoryIds);
 
 //	ProductMaster findById(Long productMasterId);
 

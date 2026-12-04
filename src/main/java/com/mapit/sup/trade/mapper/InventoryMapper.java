@@ -45,7 +45,8 @@ public class InventoryMapper {
 		d.minQuantity = e.getMinQuantity();
 		d.maxQuantity = e.getMaxQuantity();
 		d.quantityReserved = e.getQuantityReserved();
-		d.quantityAvailable = e.getQuantityAvailable();
+		Double available = e.getQuantityAvailable() == null ? 0d : e.getQuantityAvailable();
+		d.quantityAvailable = available < 0 ? 0d : available;
 		
 		 d.discountAmount = e.getDiscountAmount();
 	        d.gstCgstAmount = e.getGstCgstAmount();
@@ -107,7 +108,8 @@ public class InventoryMapper {
 		d.minQuantity = e.getMinQuantity();
 		d.maxQuantity = e.getMaxQuantity();
 		d.quantityReserved = e.getQuantityReserved();
-		d.quantityAvailable = e.getQuantityAvailable();
+		Double available = e.getQuantityAvailable() == null ? 0d : e.getQuantityAvailable();
+		d.quantityAvailable = available < 0 ? 0d : available;
 		
 		 d.discountAmount = e.getDiscountAmount();
 	        d.gstCgstAmount = e.getGstCgstAmount();

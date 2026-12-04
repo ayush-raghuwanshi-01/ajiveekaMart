@@ -370,6 +370,27 @@ public class DepartmentFeatureServiceImpl implements DepartmentFeatureService {
 					        DepartmentFeatureList.add(DepartmentFeature);
 					    }
 					}
+
+					else if (DepartmentFeature.getActionUrl().equals("#faqsmanage")) {
+						// FAQ manage — State (admin) only; same pattern as #manageCategory / #addService
+						if (userProfileBean != null
+								&& userProfileBean.getOffice() != null
+								&& userProfileBean.getOffice().getSubDepartment()
+										.getSubDepartmentCode()
+										.equalsIgnoreCase(Constants.DEPARTMENT_CODE_SRLM)
+								&& parentDemography.getDemographyTypeBean()
+										.getDemograpgyTypeId()
+										== Constants.DEMOGRAPHY_TYPEID_STATE) {
+							DepartmentFeatureList.add(DepartmentFeature);
+						}
+					}
+
+					else if (DepartmentFeature.getActionUrl().equals("#shgPaymentDetails")
+							|| DepartmentFeature.getActionUrl().equals("#sanctionOrders")
+							|| DepartmentFeature.getActionUrl().equals("#retryFailedPayments")) {
+						// Warehouse-only menus — WR* rebuild block below already adds these.
+						// Do not expose to State/District/Block department users.
+					}
 					
 					//--------------------------------------------------------------------------------------------------
 					

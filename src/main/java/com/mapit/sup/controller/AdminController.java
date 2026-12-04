@@ -78,8 +78,6 @@ public class AdminController {
 
 	public static final Logger logger = LoggerFactory.getLogger(AdminController.class);
 
-	private User user;
-
 	@Autowired
 	private UserService userService;
 	
@@ -146,7 +144,7 @@ public class AdminController {
 		model.addAttribute("language", updatedLocale.toString());
 		model.addAttribute("key", "1234567891234567");
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		ModelAndView modelAndView = new ModelAndView("admin/adminHomehhh");
 
 		if (user != null) {
@@ -171,7 +169,7 @@ public class AdminController {
 	@RequestMapping(value = "/dashboard", method = RequestMethod.GET)
 	public ModelAndView viewDashboard(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying dashboard", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("admin/dashboard");
 		return modelAndView;
@@ -181,7 +179,7 @@ public class AdminController {
 	@RequestMapping(value = "/welcome", method = RequestMethod.GET)
 	public ModelAndView viewWelcome(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying dashboard", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("admin/dashboard");
 		return modelAndView;
@@ -206,7 +204,7 @@ public class AdminController {
 	@RequestMapping(value = "/manageusers", method = RequestMethod.GET)
 	public ModelAndView manageUsersView(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Manage Users page", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("admin/manageUsers");
 		return modelAndView;
@@ -215,7 +213,7 @@ public class AdminController {
 	@RequestMapping(value = "/fetchUserList", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
 	public String fetchUserList(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching User List", user.getUsername(), user.getAuthorities());
 		String searchBoxVal = request.getParameter("searchBoxVal");
 //		System.err.println(searchBoxVal);
@@ -267,7 +265,7 @@ public class AdminController {
 	@RequestMapping(value = "/addUserForm", method = RequestMethod.GET)
 	public ModelAndView viewAddUserForm(HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Add User Form", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("admin/addUserForm");
 		return modelAndView;
@@ -281,7 +279,7 @@ public class AdminController {
 	@RequestMapping(value = "/addUser", method = RequestMethod.POST)
 	public ResponseObject addUser(@RequestBody UserBean userBean, HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Adding User data", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 
@@ -299,7 +297,7 @@ public class AdminController {
 	@RequestMapping(value = "/editUserForm/{id}", method = RequestMethod.GET)
 	public ModelAndView viewEditUserForm(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Displaying Edit User Form", user.getUsername(), user.getAuthorities());
 		ModelAndView modelAndView = new ModelAndView("admin/editUserForm");
 		modelAndView.addObject("loggedInUserName", user.getUsername());
@@ -309,7 +307,7 @@ public class AdminController {
 	@RequestMapping(value = "fetchUserDetails/{id}", method = RequestMethod.GET)
 	public UserBean fetchUserDetails(@PathVariable String id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching User data", user.getUsername(), user.getAuthorities());
 		return adminService.fetchUserDetails(Long.parseLong(SUPUtil.decryptParam(id)));
 	}
@@ -317,7 +315,7 @@ public class AdminController {
 	@RequestMapping(value = "/editUser", method = RequestMethod.POST)
 	public ResponseObject editUser(@RequestBody UserBean userBean, HttpServletRequest request) throws Exception {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Updating User data", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 
@@ -344,7 +342,7 @@ public class AdminController {
 	@RequestMapping(value = "/deleteUser/{id}", method = RequestMethod.GET)
 	public ResponseObject deleteUser(@PathVariable Long id, HttpServletRequest request) {
 
-		user = SUPUtil.getUserDetail();
+		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Deleting User", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 

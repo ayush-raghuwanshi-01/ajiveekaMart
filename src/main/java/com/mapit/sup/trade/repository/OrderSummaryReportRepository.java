@@ -49,7 +49,7 @@ public class OrderSummaryReportRepository {
         sql.append("   oic.other_reason_text AS otherReason ");//6
         sql.append(" FROM tbl_orders ord ");
         sql.append(" JOIN tbl_order_items ordit ON ord.order_id = ordit.order_id ");
-        sql.append(" LEFT JOIN tbl_shg_registration_details sr ON ord.seller_id=sr.shg_group_code");
+        sql.append(" LEFT JOIN tbl_shg_registration_details sr ON CAST(ordit.seller_id AS CHAR)=sr.shg_group_code");
         sql.append(" LEFT JOIN demography d_dist ON sr.district_id = d_dist.demographyid");
         sql.append(" LEFT JOIN demography d_blk ON sr.block_id = d_blk.demographyid");
         sql.append(" LEFT JOIN mst_order_item_status mois ON ordit.item_status_id = mois.status_id ");
@@ -114,7 +114,7 @@ public class OrderSummaryReportRepository {
         countSql.append(" SELECT COUNT(*) ");
         countSql.append(" FROM tbl_orders ord ");
         countSql.append(" JOIN tbl_order_items ordit ON ord.order_id = ordit.order_id ");
-        countSql.append(" LEFT JOIN tbl_shg_registration_details sr ON ord.seller_id=sr.shg_group_code");
+        countSql.append(" LEFT JOIN tbl_shg_registration_details sr ON CAST(ordit.seller_id AS CHAR)=sr.shg_group_code");
         countSql.append(" LEFT JOIN demography d_blk ON sr.block_id = d_blk.demographyid");
         countSql.append(" LEFT JOIN demography d_dist ON sr.district_id = d_dist.demographyid");
         countSql.append(" LEFT JOIN mst_order_item_status mois ON ordit.item_status_id = mois.status_id ");

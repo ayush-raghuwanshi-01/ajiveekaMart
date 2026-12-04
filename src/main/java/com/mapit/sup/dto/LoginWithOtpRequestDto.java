@@ -1,13 +1,14 @@
 package com.mapit.sup.dto;
 
-public class ForgotPasswordOtpRequestDto {
+// Request body for Login-with-OTP flow (endpoint: POST /sendOtpForgotPassword).
+public class LoginWithOtpRequestDto {
 
 
 
     private String mobile;
     private String userId;
 
-    public ForgotPasswordOtpRequestDto() {
+    public LoginWithOtpRequestDto() {
     }
 
     public String getMobile() {

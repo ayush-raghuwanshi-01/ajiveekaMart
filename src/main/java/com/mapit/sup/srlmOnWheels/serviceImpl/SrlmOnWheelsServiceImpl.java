@@ -460,11 +460,24 @@ public class SrlmOnWheelsServiceImpl implements SrlmOnWheelsService {
 
 		ChangePasswordResponse response = new ChangePasswordResponse();
 
-		// Validate request
-		if (request.getUserId() == null) {
+		org.springframework.security.core.userdetails.User principal = SUPUtil.getUserDetail();
+		if (principal == null) {
 			response.setStatus(false);
-			response.setMessage("User ID is required");
+			response.setMessage("Not authenticated");
 			return response;
+		}
+
+		Users user = userRepository.findByUsername(principal.getUsername());
+		if (user == null) {
+			response.setStatus(false);
+			response.setMessage("User not found");
+			return response;
+		}
+
+		// Ignore client-supplied userId — only the authenticated principal may change their password.
+		if (request.getUserId() != null && !request.getUserId().equals(user.getId())) {
+			logger.warn("[AUTH] wheels changepassword IDOR attempt principalId={} bodyUserId={}",
+					user.getId(), request.getUserId());
 		}
 
 		if (request.getOldPassword() == null || request.getNewPassword() == null) {
@@ -479,24 +492,10 @@ public class SrlmOnWheelsServiceImpl implements SrlmOnWheelsService {
 			return response;
 		}
 
-		Optional<Users> optionalUser = userRepository.findById(request.getUserId());
-
-		if (optionalUser.isEmpty()) {
-			response.setStatus(false);
-			response.setMessage("User not found");
-			return response;
-		}
-
-		Users user = optionalUser.get();
-
 		try {
 
 			// Initialize password encoder
 			PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-
-			// Validate old password
-//        String encryptedOldPassword =
-//                passwordEncoder.encode(request.getOldPassword());
 
 			if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
 				response.setStatus(false);

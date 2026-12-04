@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
@@ -261,9 +262,9 @@ public class OrderServiceImpl implements OrderService {
 
 	@Override
 	public List<Order> getAllOrders() {
-		List<Order> orders = orderRepository.findAll();
-				return orders;
-			}
+		return orderRepository.findAll(
+				Sort.by(Sort.Order.desc("orderDate"), Sort.Order.desc("orderId")));
+	}
 	@Override
 	public List<OrderItem> getAllOrderItems(Long warehouseId) {
 		List<OrderItem> orders = orderItemRepository.findAllByWarehouseId(warehouseId);
@@ -609,9 +610,8 @@ public class OrderServiceImpl implements OrderService {
 		
 		String sql = "SELECT SUM(o.total_price) AS total_sale "
 		        + "FROM tbl_order_items o "
-//		        + "LEFT JOIN tbl_shg_registration_details sr ON o.seller_id = sr.shg_group_code "
-		      + " LEFT JOIN tbl_shg_registration_details sr "
-		      + " ON o.seller_id = CAST(sr.shg_group_code AS UNSIGNED) "
+		        + " LEFT JOIN tbl_shg_registration_details sr "
+		        + " ON CAST(o.seller_id AS CHAR) = sr.shg_group_code "
 		        + "LEFT JOIN demography d ON d.demographyid = sr.district_id "
 		        + "LEFT JOIN demography dm ON dm.demographyid = sr.block_id "
 		        + "WHERE o.item_status_id IN (" + statusId1 + ", " + statusId2 + ") "
@@ -704,10 +704,19 @@ public class OrderServiceImpl implements OrderService {
 	        compQuery = "";
 	    }
 
+	    // Warehouse filter uses alias o.*; cart subquery needs c.warehouse_id
+	    String cartCompQuery = compQuery.replace("o.warehouse_id", "c.warehouse_id");
+
 	    String sql = "SELECT action_name, total_count FROM ("
 
 	            + " SELECT 'Add to Cart' AS action_name, "
-	            + " (SELECT COUNT(*) FROM tbl_cart) AS total_count "
+	            + " (SELECT COUNT(*) FROM tbl_cart c "
+	            + " LEFT JOIN tbl_shg_registration_details sr "
+	            + "   ON CAST(c.supplier_id AS CHAR) = sr.shg_group_code "
+	            + " LEFT JOIN demography d ON d.demographyid = sr.district_id "
+	            + " LEFT JOIN demography dm ON dm.demographyid = sr.block_id "
+	            + " WHERE COALESCE(c.is_active, 1) = 1 "
+	            + cartCompQuery + ") AS total_count "
 
 	            + " UNION ALL "
 
