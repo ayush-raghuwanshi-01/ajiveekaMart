@@ -51,9 +51,12 @@ public interface UserService {
 		        throws SUPBusinessException;
 	 
 	 ResponseEntity<Map<String, Object>> getUsersByMobile(String mobile);
-	 // Login-with-OTP flow (legacy endpoint path: /sendOtpForgotPassword)
+	 // Login-with-OTP send only (legacy path: /sendOtpForgotPassword). Does not change the password.
 	 ResponseEntity<Map<String, Object>> sendOtpForLoginWithOtp(
 	            LoginWithOtpRequestDto request);
-	 // Forgot Password flow (legacy endpoint path: /generateOtpForLogin)
+	 // Forgot Password send only (legacy path: /generateOtpForLogin). Does not change the password.
 	 ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(Long userId);
+
+	 // Saves the password the user typed after a forgot-password OTP. Does not use the OTP as the password.
+	 void setPasswordFromForgotFlow(Long userId, String newPassword) throws SUPBusinessException;
 }

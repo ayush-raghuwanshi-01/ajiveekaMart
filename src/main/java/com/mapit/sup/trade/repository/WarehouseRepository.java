@@ -20,6 +20,9 @@ public interface WarehouseRepository extends JpaRepository<Warehouse, Long>, Jpa
     
     @Query(value = "SELECT id FROM tbl_warehouse WHERE office_id = :officeId", nativeQuery = true)
     Long findWarehouseIdbyOfficeId(@Param("officeId") Long officeId);
+
+    @Query(value = "SELECT name FROM tbl_warehouse WHERE office_id = :officeId LIMIT 1", nativeQuery = true)
+    String findNameByOfficeId(@Param("officeId") Long officeId);
     
     //***********************rakesh***************************
     @Query(value = "SELECT " +

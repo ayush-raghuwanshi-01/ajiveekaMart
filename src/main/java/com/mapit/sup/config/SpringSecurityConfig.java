@@ -200,7 +200,8 @@ public class SpringSecurityConfig {
 				// Public exceptions must stay ahead of the private rules below.
 				.requestMatchers(
 					"/api/auth/user-login", "/api/auth/logout", "/api/auth/me",
-					"/api/auth/verify-2fa", "/api/auth/resend-2fa",
+					"/api/auth/verify-2fa", "/api/auth/resend-2fa", "/api/auth/login-with-otp",
+					"/api/auth/forgot-password/reset",
 					"/captcha", "/welcome/**",
 					"/api/payments/unipay/response",
 					"/srlm-on-wheels/unipay/response",

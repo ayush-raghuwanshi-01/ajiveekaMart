@@ -743,7 +743,8 @@ public class UserServiceImpl implements UserService {
 	            // ---------------- OTP GENERATE + SMS ----------------
 	            // UI Forgot Password (/forgotpassword) → FORGOT_PASSWORD_OTP
 
-	            String otp = commonService.generateAndSendOTPMobile(user, SmsEvent.FORGOT_PASSWORD_OTP);
+	            // Store and send the OTP only. Do not replace the account password.
+	            String otp = commonService.generateAndSendOTPMobileNumber(user.getMobileNo(), SmsEvent.FORGOT_PASSWORD_OTP);
 
 	            // ---------------- WHATSAPP SEND ----------------
 	            // optional fail-safe
@@ -786,4 +787,21 @@ public class UserServiceImpl implements UserService {
 	                    .body(response);
 	        }
 	    }
+
+	@Override
+	public void setPasswordFromForgotFlow(Long userId, String newPassword) throws SUPBusinessException {
+		Users user = userRepository.findById(userId).orElse(null);
+		if (user == null) {
+			throw new SUPBusinessException("User not found");
+		}
+		if (StringUtils.isBlank(newPassword)) {
+			throw new SUPBusinessException("Password is required");
+		}
+		user.setPasswordLastChanged(new Date());
+		user.setForcePasswordChange("N");
+		String encodedPassword = passwordEncoder.encode(SHAHashingUtil.encryptPassword(newPassword).toString());
+		user.setPassword(encodedPassword);
+		userRepository.save(user);
+		userPasswordHistoryService.savePassword(user.getId(), encodedPassword);
+	}
 }
