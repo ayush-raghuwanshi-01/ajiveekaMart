@@ -53,11 +53,14 @@ public class InventoryDaoImpl implements InventoryDao {
             "  i.image_url_2 AS imageUrl2, " +
             "  i.image_url_3 AS imageUrl3, " +
             "  i.image_url_4 AS imageUrl4, " +
-            "  i.image_url_5 AS imageUrl5 " +
+            "  i.image_url_5 AS imageUrl5, " +
+            "  shg.group_name AS shgGroupName, " +
+            "  shg.district_name AS districtName " +
             "FROM tbl_inventory i " +
             "LEFT JOIN trade_product_master pm ON pm.id = i.product_master_id " +
             "LEFT JOIN trade_category c ON c.id = i.category_id " +
             "LEFT JOIN trade_category sc ON sc.id = i.sub_category_id " +
+            "LEFT JOIN srlm_shg_master shg ON shg.shg_group_code = i.supplier_id " +
             "WHERE i.is_enabled = 1 " +
             "  AND i.sale_price IS NOT NULL AND i.sale_price > 0 " +
             "  AND COALESCE(i.quantity_available, 0) > 0 ";

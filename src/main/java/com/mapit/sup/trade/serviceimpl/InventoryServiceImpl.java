@@ -538,6 +538,28 @@ public class InventoryServiceImpl implements InventoryService {
 
 				return d;
 			}).collect(Collectors.toList());
+
+			// Batch-enrich SHG group name + district from srlm_shg_master (avoid N+1)
+			Set<String> supplierIds = out.content.stream()
+					.map(d -> d.supplierId)
+					.filter(id -> id != null && !id.isEmpty())
+					.collect(Collectors.toSet());
+			if (!supplierIds.isEmpty()) {
+				Map<String, SrlmSHG> shgMap = shgRepo.findByShgGroupCodeIn(supplierIds).stream()
+						.filter(s -> s.getShgGroupCode() != null)
+						.collect(Collectors.toMap(SrlmSHG::getShgGroupCode, s -> s, (a, b) -> a));
+				for (InventoryListRowDTO d : out.content) {
+					if (d.supplierId == null) {
+						continue;
+					}
+					SrlmSHG shg = shgMap.get(d.supplierId);
+					if (shg != null) {
+						d.shgGroupName = shg.getGroupName();
+						d.districtName = shg.getDistrictName();
+					}
+				}
+			}
+
 			out.totalElements = pg.getTotalElements();
 			out.totalPages = pg.getTotalPages();
 			out.page = page;
@@ -681,20 +703,26 @@ public class InventoryServiceImpl implements InventoryService {
 	            logger.info("Fetching supplier details. supplierId={}",
 	                    inv.getSupplierId());
 
-	            SHGRegistrationDetails shg =
-	                    shgRepository.findByShgGroupCode(inv.getSupplierId());
-
-	            if (shg != null) {
-
-	                dto.setSupplierName(shg.getShgGroupName());
-
-	                logger.info("Supplier found. supplierName={}",
-	                        shg.getShgGroupName());
-
+	            // Prefer srlm_shg_master for storefront SHG name + district (single source of truth)
+	            SrlmSHG srlmShg = shgRepo.findByShgGroupCode(inv.getSupplierId());
+	            if (srlmShg != null) {
+	                dto.setShgGroupName(srlmShg.getGroupName());
+	                dto.setDistrictName(srlmShg.getDistrictName());
+	                dto.setSupplierName(srlmShg.getGroupName());
+	                logger.info("SHG master found. shgGroupName={}, districtName={}",
+	                        srlmShg.getGroupName(), srlmShg.getDistrictName());
 	            } else {
-
-	                logger.warn("Supplier not found for supplierId={}",
-	                        inv.getSupplierId());
+	                SHGRegistrationDetails shg =
+	                        shgRepository.findByShgGroupCode(inv.getSupplierId());
+	                if (shg != null) {
+	                    dto.setSupplierName(shg.getShgGroupName());
+	                    dto.setShgGroupName(shg.getShgGroupName());
+	                    logger.info("Supplier found via registration. supplierName={}",
+	                            shg.getShgGroupName());
+	                } else {
+	                    logger.warn("Supplier not found for supplierId={}",
+	                            inv.getSupplierId());
+	                }
 	            }
 	        }
 

@@ -22,6 +22,10 @@ public class InventoryProductDTO {
     public Double quantityAvailable;
 
     public String supplierId;
+    /** SHG group name from srlm_shg_master (storefront display). */
+    public String shgGroupName;
+    /** District from srlm_shg_master (storefront display). */
+    public String districtName;
 
     public String imageUrl1;
     public String imageUrl2;
