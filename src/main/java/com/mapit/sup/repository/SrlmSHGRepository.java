@@ -11,6 +11,9 @@ import com.mapit.sup.entity.SrlmSHG;
 public interface SrlmSHGRepository extends JpaRepository<SrlmSHG, Long> {
 
     SrlmSHG findByShgGroupCode(String shgGroupCode);
+
+    List<SrlmSHG> findByShgGroupCodeIn(Iterable<String> shgGroupCodes);
+
     SrlmSHG findByBankAccountNo(String accNo);
     SrlmSHG findByNewMobileNo(String mbNo);
 

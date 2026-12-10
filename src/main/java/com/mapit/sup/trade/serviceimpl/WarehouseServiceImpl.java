@@ -206,21 +206,22 @@ public class WarehouseServiceImpl implements WarehouseService {
             throw new EntityNotFoundException(msg);
         }
 
-        Long districtDemoId = pinLookup.getDistrictId() != null
-                ? pinLookup.getDistrictId().longValue()
-                : 1L;
+        if (pinLookup.getDistrictId() == null) {
+            throw new EntityNotFoundException("District not found for pincode");
+        }
+        Long districtDemoId = pinLookup.getDistrictId().longValue();
 
         Office o = new Office();
         o.setOfficeTypeId(2L); //Default 2 for warehouse
         o.setSubDepartmentId(2L);
         o.setOfficeNameEng(warehouseRequestDto.getWarehouseNameEnglish());
         o.setOfficeNameHi(warehouseRequestDto.getWarehouseNameHindi());
-        o.setStateDemographyId(1L);
-        o.setBlockDemographyId(1L);
+        o.setStateDemographyId(15L);
+        o.setBlockDemographyId(null);
         o.setDemographyId(districtDemoId);
         o.setDistrictDemographyId(districtDemoId);
-        o.setEducationblockDemographyId(1L);
-        o.setLocalbodyDemographyId(1L);
+        o.setEducationblockDemographyId(null);
+        o.setLocalbodyDemographyId(null);
         o.setIsActive(1L);
 
         officeRepository.save(o);
@@ -236,10 +237,10 @@ public class WarehouseServiceImpl implements WarehouseService {
 
         warehouse.setOffice(o);
         warehouse.setCode(String.valueOf(o.getOfficeId() != null ? o.getOfficeId() : 1L));
-        warehouse.setStateDemographyId(1L);
+        warehouse.setStateDemographyId(15L);
         warehouse.setDistrictDemographyId(districtDemoId);
-        warehouse.setBlockDemographyId(1L);
-        warehouse.setLocalbodyDemographyId(1L);
+        warehouse.setBlockDemographyId(null);
+        warehouse.setLocalbodyDemographyId(null);
         warehouse.setCreatedDate(new Date());
 
         return warehouseRepository.save(warehouse);

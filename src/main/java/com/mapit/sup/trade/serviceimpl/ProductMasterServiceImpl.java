@@ -1623,6 +1623,10 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 			i++;
 			d.imageUrl5 = (String) r[i];
 			i++;
+			d.shgGroupName = (String) r[i];
+			i++;
+			d.districtName = (String) r[i];
+			i++;
 
 			if (hasText(d.imageUrl1))
 				d.images.add(d.imageUrl1);

@@ -51,6 +51,10 @@ public class InventoryDTO {
     public String subCategoryName;
     public String productName;
     public String supplierName;
+    /** SHG group name from srlm_shg_master (storefront display). */
+    public String shgGroupName;
+    /** District from srlm_shg_master (storefront display). */
+    public String districtName;
     public String unitName;
     public String wareHouseName;
     
@@ -251,6 +255,22 @@ public class InventoryDTO {
 
 	public void setSupplierName(String supplierName) {
 		this.supplierName = supplierName;
+	}
+
+	public String getShgGroupName() {
+		return shgGroupName;
+	}
+
+	public void setShgGroupName(String shgGroupName) {
+		this.shgGroupName = shgGroupName;
+	}
+
+	public String getDistrictName() {
+		return districtName;
+	}
+
+	public void setDistrictName(String districtName) {
+		this.districtName = districtName;
 	}
 
 	public String getUnitName() {

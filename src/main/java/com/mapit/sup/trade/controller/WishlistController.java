@@ -2,10 +2,13 @@ package com.mapit.sup.trade.controller;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -20,7 +23,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mapit.sup.entity.SrlmSHG;
 import com.mapit.sup.entity.Users;
+import com.mapit.sup.repository.SrlmSHGRepository;
 import com.mapit.sup.repository.UserRepository;
 import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.entity.Inventory;
@@ -47,6 +52,9 @@ public class WishlistController {
 
 	@Autowired
 	private ProductMasterRepository productMasterRepository;
+
+	@Autowired
+	private SrlmSHGRepository srlmSHGRepository;
 
 	@Autowired
 	private UserRepository userRepository;
@@ -81,13 +89,33 @@ public class WishlistController {
 					.body(new ApiResponse<>(false, "User not logged in", null));
 		}
 
-		List<Map<String, Object>> items = new ArrayList<>();
-		for (WishlistEntity row : wishlistRepository.findByUserIdOrderByIdDesc(user.getId())) {
+		List<WishlistEntity> rows = wishlistRepository.findByUserIdOrderByIdDesc(user.getId());
+		List<Inventory> inventories = new ArrayList<>();
+		Map<Long, WishlistEntity> wishlistByInvId = new HashMap<>();
+		for (WishlistEntity row : rows) {
 			Optional<Inventory> invOpt = inventoryRepository.findById(row.getInventoryId());
 			if (invOpt.isEmpty()) {
 				continue; // inventory deleted after wishlisting — skip silently
 			}
 			Inventory inv = invOpt.get();
+			inventories.add(inv);
+			wishlistByInvId.put(inv.getId(), row);
+		}
+
+		Set<String> supplierIds = inventories.stream()
+				.map(Inventory::getSupplierId)
+				.filter(id -> id != null && !id.isEmpty())
+				.collect(Collectors.toSet());
+		Map<String, SrlmSHG> shgMap = new HashMap<>();
+		if (!supplierIds.isEmpty()) {
+			shgMap = srlmSHGRepository.findByShgGroupCodeIn(supplierIds).stream()
+					.filter(s -> s.getShgGroupCode() != null)
+					.collect(Collectors.toMap(SrlmSHG::getShgGroupCode, s -> s, (a, b) -> a));
+		}
+
+		List<Map<String, Object>> items = new ArrayList<>();
+		for (Inventory inv : inventories) {
+			WishlistEntity row = wishlistByInvId.get(inv.getId());
 			String productName = null;
 			if (inv.getProductMasterId() != null) {
 				ProductMaster master = productMasterRepository.findById(inv.getProductMasterId()).orElse(null);
@@ -110,6 +138,10 @@ public class WishlistController {
 			item.put("quantityAvailable", inv.getQuantityAvailable());
 			item.put("inStock", enabled && qty > 0);
 			item.put("imageUrl1", inv.getImageUrl1());
+			item.put("supplierId", inv.getSupplierId());
+			SrlmSHG shg = inv.getSupplierId() != null ? shgMap.get(inv.getSupplierId()) : null;
+			item.put("shgGroupName", shg != null ? shg.getGroupName() : null);
+			item.put("districtName", shg != null ? shg.getDistrictName() : null);
 			items.add(item);
 		}
 		return ResponseEntity.ok(new ApiResponse<>(true, "Wishlist fetched", items));
