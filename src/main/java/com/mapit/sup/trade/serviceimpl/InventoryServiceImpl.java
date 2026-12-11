@@ -734,6 +734,11 @@ public class InventoryServiceImpl implements InventoryService {
 	            warehouseRepository.findById(inv.getWarehouseId()).ifPresent(w -> {
 
 	                dto.setWareHouseName(w.getName());
+	                dto.setWarehouseAddress(w.getAddress());
+	                dto.setWarehouseCity(w.getCity());
+	                dto.setWarehousePincode(w.getPincode());
+	                dto.setWarehouseContactPerson(w.getContactPerson());
+	                dto.setWarehouseContactMobile(w.getContactMobile());
 
 	                logger.info("Warehouse found. warehouseName={}",
 	                        w.getName());
