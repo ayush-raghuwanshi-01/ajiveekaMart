@@ -57,7 +57,12 @@ public class InventoryDTO {
     public String districtName;
     public String unitName;
     public String wareHouseName;
-    
+    /** Warehouse address for storefront visit-and-buy display. */
+    public String warehouseAddress;
+    public String warehouseCity;
+    public String warehousePincode;
+    public String warehouseContactPerson;
+    public String warehouseContactMobile;
 
     public Long financialYearId;
     
@@ -287,6 +292,46 @@ public class InventoryDTO {
 
 	public void setWareHouseName(String wareHouseName) {
 		this.wareHouseName = wareHouseName;
+	}
+
+	public String getWarehouseAddress() {
+		return warehouseAddress;
+	}
+
+	public void setWarehouseAddress(String warehouseAddress) {
+		this.warehouseAddress = warehouseAddress;
+	}
+
+	public String getWarehouseCity() {
+		return warehouseCity;
+	}
+
+	public void setWarehouseCity(String warehouseCity) {
+		this.warehouseCity = warehouseCity;
+	}
+
+	public String getWarehousePincode() {
+		return warehousePincode;
+	}
+
+	public void setWarehousePincode(String warehousePincode) {
+		this.warehousePincode = warehousePincode;
+	}
+
+	public String getWarehouseContactPerson() {
+		return warehouseContactPerson;
+	}
+
+	public void setWarehouseContactPerson(String warehouseContactPerson) {
+		this.warehouseContactPerson = warehouseContactPerson;
+	}
+
+	public String getWarehouseContactMobile() {
+		return warehouseContactMobile;
+	}
+
+	public void setWarehouseContactMobile(String warehouseContactMobile) {
+		this.warehouseContactMobile = warehouseContactMobile;
 	}
 
 	public Long getId() {
