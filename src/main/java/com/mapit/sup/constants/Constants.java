@@ -25,6 +25,9 @@ public interface Constants {
 
 	public static final String CAPTCHA_SIGNUP = "CAPTCHA_SIGNUP";
 
+	/** Shared OTP TTL for 2FA, SHG registration, legacy customer/department, login-with-OTP, forgot password */
+	public static final int OTP_EXPIRY_MINUTES = 10;
+
 	public static final String ROLE_ADMIN = "ROLE_ADMIN";
 
 	public static final String ROLE_DEPARTMENT = "ROLE_DEPARTMENT";

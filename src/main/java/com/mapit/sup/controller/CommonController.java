@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +28,8 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.ModelAndView;
+
+import com.mapit.sup.trade.dto.ApiResponse;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -166,12 +169,10 @@ public class CommonController {
 	}
 
 	@RequestMapping(value = "/fetchDemographyTypeDetails", method = RequestMethod.GET)
-	public DemographyDetailsBean fetchUserTypeVal(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<DemographyDetailsBean>> fetchUserTypeVal(HttpServletRequest request) {
 	
 		User user = SUPUtil.getUserDetail();
 		logger.info("user: " + user);
-//		logger.info("User - {}, Role - {} - fetching User Details for Edit Profile", user.getUsername(),
-//				user.getAuthorities());
 	
 		if(user != null && user.getUsername() != null) {
 			ProfileBean bean =  commonService.getLoggedInUserDetails(user,request);
@@ -217,7 +218,7 @@ public class CommonController {
 				} else if (districtName != null) {
 					b.setOrgDisplayName(districtName);
 				}
-				return b;
+				return ResponseEntity.ok(ApiResponse.ok("Demography details fetched successfully", b));
 			}
 
 			// SHG: no office demography — use group name for sidebar branding
@@ -226,29 +227,30 @@ public class CommonController {
 					&& StringUtils.isNotBlank(bean.getShgBean().getSrlm().getGroupName())) {
 				DemographyDetailsBean b = new DemographyDetailsBean();
 				b.setOrgDisplayName(bean.getShgBean().getSrlm().getGroupName());
-				return b;
+				return ResponseEntity.ok(ApiResponse.ok("Demography details fetched successfully", b));
 			}
 		}
 		
 	
-		return new DemographyDetailsBean();
+		return ResponseEntity.ok(ApiResponse.ok("Demography details fetched successfully", new DemographyDetailsBean()));
 		
 	}
 	
 	@RequestMapping(value = "/fetchUserDetail", method = RequestMethod.GET)
-	public ProfileBean fetchUserDetail(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<ProfileBean>> fetchUserDetail(HttpServletRequest request) {
 
 		System.out.println("Inside fetchUserDetail().........");
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetching User Details for Edit Profile", user.getUsername(),
 				user.getAuthorities());
-		return commonService.getLoggedInUserDetails(user,request);
+		ProfileBean profile = commonService.getLoggedInUserDetails(user, request);
+		return ResponseEntity.ok(ApiResponse.ok("User details fetched successfully", profile));
 	}
 
 	@RequestMapping(value = "/dochangepassword", method = RequestMethod.POST)
-	public ResponseObject changePassword(@RequestBody ChangePasswordBean changePassword, HttpServletRequest request)
-			throws Exception {
+	public ResponseEntity<ApiResponse<Object>> changePassword(@RequestBody ChangePasswordBean changePassword,
+			HttpServletRequest request) throws Exception {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Changing password from Common Controller", user.getUsername(),
@@ -266,7 +268,7 @@ public class CommonController {
 			response.setErrorMessage("Current password is not valid.");
 			logger.error("User - {}, Role - {} - Current password is not valid.", user.getUsername(),
 					user.getAuthorities());
-			return response;
+			return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 		}
 
 		if ((!StringUtils.isEmpty(changePassword.getPassword())
@@ -276,7 +278,7 @@ public class CommonController {
 			response.setErrorMessage("New password and confirm password not matched.");
 			logger.error("User - {}, Role - {} - New password and confirm password not matched.", user.getUsername(),
 					user.getAuthorities());
-			return response;
+			return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 		}
 
 		changePassword.setPassword(passwordEncoder.encode(changePassword.getPassword()));
@@ -285,11 +287,11 @@ public class CommonController {
 		response.setSuccessMessage("You have successfully changed the password.");
 		logger.info("User - {}, Role - {} - You have successfully changed the password.", user.getUsername(),
 				user.getAuthorities());
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	@RequestMapping(value = "/checkProfileMissingData", method = RequestMethod.GET)
-	public ResponseObject checkProfileMissingData(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<Object>> checkProfileMissingData(HttpServletRequest request) throws Exception {
 
 		User user = SUPUtil.getUserDetail();
 		String roleName = user.getAuthorities().toString();
@@ -318,13 +320,15 @@ public class CommonController {
 			response.setErrorMessage(errorMsg);
 			logger.error("users - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + errorMsg);
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	@RequestMapping(value = "/getDemography", method = RequestMethod.GET)
-	public List<DemographyBean> getDemography() {
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> getDemography() {
 		logger.info("Fectching All getDemography");
-		return commonService.getDemography();
+		List<DemographyBean> list = commonService.getDemography();
+		return ResponseEntity.ok(ApiResponse.ok("Demography fetched successfully",
+				list != null ? list : List.of()));
 	}
 
 	/*
@@ -335,9 +339,10 @@ public class CommonController {
 	 */
 
 	@RequestMapping(value = "/fetchMstSBIFileStatus", method = RequestMethod.GET)
-	public Map<Long,String> getMstSBIFileStatus() {
+	public ResponseEntity<ApiResponse<Map<Long, String>>> getMstSBIFileStatus() {
 		logger.info("Fectching All payment File Status");
-		return CommonData.getInstance().mstPaymentFileStatus;
+		return ResponseEntity.ok(ApiResponse.ok("Payment file statuses fetched successfully",
+				CommonData.getInstance().mstPaymentFileStatus));
 	}
 
 	/*
@@ -352,8 +357,8 @@ public class CommonController {
 
 
 	@RequestMapping(value = "/editProfile", method = RequestMethod.POST)
-	public ResponseObject editProfile(@RequestBody ProfileBean profileBean, HttpServletRequest request)
-			throws Exception {
+	public ResponseEntity<ApiResponse<Object>> editProfile(@RequestBody ProfileBean profileBean,
+			HttpServletRequest request) throws Exception {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Updating profile data ", user.getUsername(), user.getAuthorities());
@@ -371,17 +376,19 @@ public class CommonController {
 			logger.info("User - {}, Role - {} - Profile updated successfully!", user.getUsername(),
 					user.getAuthorities());
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 	@RequestMapping(value = "/getAllDepartments", method = RequestMethod.GET)
-	public List<DepartmentBean> getAllDepartments() {
+	public ResponseEntity<ApiResponse<List<DepartmentBean>>> getAllDepartments() {
 		logger.info("Fectching All Districts");
-		return departmentService.fetchDepartments();
+		List<DepartmentBean> list = departmentService.fetchDepartments();
+		return ResponseEntity.ok(ApiResponse.ok("Departments fetched successfully",
+				list != null ? list : List.of()));
 	}
 
 	@RequestMapping(value = "fetchDemoGraphyNextLevel", method = RequestMethod.GET)
 	@ResponseBody
-	public DemoGraphyJson fetchDemoGraphyNextLevel(HttpServletRequest request)  {
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchDemoGraphyNextLevel(HttpServletRequest request)  {
 
 
 		User user = SUPUtil.getUserDetail();
@@ -414,16 +421,14 @@ public class CommonController {
 	    }catch (Exception e) {
 			// TODO: handle exception
 		}
-//	    Gson gson = new GsonBuilder().setPrettyPrinting().create();
-//		String jsonResponse =  gson.toJson(json);
-//		return jsonResponse;
-	    return json;
+		List<DemographyBean> rows = json != null && json.getAaData() != null ? json.getAaData() : List.of();
+		return ResponseEntity.ok(ApiResponse.ok("Demography next level fetched successfully", rows));
 	}
 
 
 	@RequestMapping(value = "fetchDemoGraphyCurrentLevel", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchDemoGraphyCurrentLevel(HttpServletRequest request)  {
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchDemoGraphyCurrentLevel(HttpServletRequest request)  {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch DemoGraphy Next Level", user.getUsername(), user.getAuthorities());
@@ -458,22 +463,22 @@ public class CommonController {
 
 		}
 
-	    	Gson gson = new GsonBuilder().setPrettyPrinting().create();
-			String jsonResponse =  gson.toJson(json);
-			return jsonResponse;
+		List<DemographyBean> rows = json != null && json.getAaData() != null ? json.getAaData() : List.of();
+		return ResponseEntity.ok(ApiResponse.ok("Demography current level fetched successfully", rows));
 	}
 
 
 
 	@RequestMapping(value = "fetchOffice", method = RequestMethod.GET)
 	@ResponseBody
-	public List<OfficeBean> fetchOffice(HttpServletRequest request)  {
+	public ResponseEntity<ApiResponse<List<OfficeBean>>> fetchOffice(HttpServletRequest request)  {
     	Long subDepartmentId = Long.parseLong(request.getParameter("subDepartmentId"));
 		Long demographyId = Long.parseLong(request.getParameter("demography"));
 	    SubDepartmentBean subDepartment =CommonData.getInstance().subDepartmentBean.get(subDepartmentId);
 		DemographyBean demographyBean = CommonData.getInstance().demography.get(demographyId);
 		List<OfficeBean> officeBean =  commonService.getofficeByDemographyAndDepartment(demographyBean.getDemoGraphyId(),subDepartment.getSubDepartmentId());
-		return officeBean;
+		return ResponseEntity.ok(ApiResponse.ok("Offices fetched successfully",
+				officeBean != null ? officeBean : List.of()));
 	}
 
 	/******************************  Uniform Order Details Starts ******************************/

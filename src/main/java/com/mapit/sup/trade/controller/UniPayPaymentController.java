@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.mapit.sup.service.CommonService;
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.OrderResponseDTO;
 import com.mapit.sup.trade.dto.UniPayInitiateResponse;
 import com.mapit.sup.trade.dto.UniPayPaymentResponseDTO;
@@ -103,31 +105,42 @@ public class UniPayPaymentController {
     // ✅ PATH VARIABLE VERSION
     @PostMapping("/initiate/{orderId}")
     @ResponseBody
-	public ResponseEntity<UniPayInitiateResponse> initiateByPath(@PathVariable("orderId") String orderId,
-			HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<UniPayInitiateResponse>> initiateByPath(
+			@PathVariable("orderId") String orderId, HttpServletRequest request) throws Exception {
 
         log.info("UNIPAY initiate called: orderId={}", orderId);
         
         String createdBy = "SYSTEM";
 		UniPayInitiateResponse resp = uniPayPaymentService.initiatePayment(orderId, createdBy, request);
-
-        return ResponseEntity.ok(resp);
+		return toUniPayApiResponse(resp);
     }
 
     // ✅ Query-param version (optional)
     @RequestMapping(value = "/initiate", method = {RequestMethod.GET, RequestMethod.POST})
     @ResponseBody
-	public ResponseEntity<UniPayInitiateResponse> initiateByParam(@RequestParam("orderId") String orderId,
-			HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<UniPayInitiateResponse>> initiateByParam(
+			@RequestParam("orderId") String orderId, HttpServletRequest request) throws Exception {
 
-    	
         log.info("UNIPAY initiate called(param): orderId={}", orderId);
 
         String createdBy = "SYSTEM";
 		UniPayInitiateResponse resp = uniPayPaymentService.initiatePayment(orderId, createdBy, request);
-
-        return ResponseEntity.ok(resp);
+		return toUniPayApiResponse(resp);
     }
+
+	private static ResponseEntity<ApiResponse<UniPayInitiateResponse>> toUniPayApiResponse(
+			UniPayInitiateResponse resp) {
+		if (resp == null) {
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail("Payment initiate failed"));
+		}
+		if (!resp.isStatus()) {
+			return ResponseEntity.badRequest()
+					.body(ApiResponse.fail(resp.getMessage() != null ? resp.getMessage() : "Payment initiate failed"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok(
+				resp.getMessage() != null ? resp.getMessage() : "Payment initiated", resp));
+	}
 
     @RequestMapping(value = "/response", method = {RequestMethod.POST, RequestMethod.GET})
 	public String response(@RequestParam(value = "EncTransaction", required = false) String EncTransaction,

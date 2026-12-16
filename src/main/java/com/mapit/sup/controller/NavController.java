@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mapit.sup.entity.DepartmentFeature;
 import com.mapit.sup.service.DepartmentFeatureService;
+import com.mapit.sup.trade.dto.ApiResponse;
 
 @RestController
 @RequestMapping("/api/nav")
@@ -25,11 +27,11 @@ public class NavController {
     }
 
     @GetMapping("/sidebar")
-    public Map<String, Object> sidebar(Authentication authentication) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> sidebar(Authentication authentication) {
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || "anonymousUser".equalsIgnoreCase(authentication.getName())) {
-            return fail("NOT_AUTHENTICATED", "No active session");
+            return ResponseEntity.ok(ApiResponse.fail("No active session"));
         }
 
         String username = authentication.getName();
@@ -63,12 +65,11 @@ public class NavController {
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("messageCode", "NAV_SUCCESS");
-        payload.put("status", "SUCCESS");
         payload.put("menus", menus);
         payload.put("submenus", submenus);
         payload.put("options", optionDtos);
         payload.put("additionalOptions", additionalOptionDtos);
-        return payload;
+        return ResponseEntity.ok(ApiResponse.ok("Sidebar fetched successfully", payload));
     }
 
     private Map<String, Object> toDto(DepartmentFeature feature) {
@@ -86,13 +87,6 @@ public class NavController {
         return dto;
     }
 
-    private Map<String, Object> fail(String code, String message) {
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("messageCode", code);
-        response.put("status", "FAIL");
-        response.put("message", message);
-        return response;
-    }
 }
 
 

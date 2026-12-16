@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.FaqRequestDTO;
 import com.mapit.sup.trade.entity.Faq_master;
 import com.mapit.sup.trade.service.FaqService;
@@ -30,34 +31,34 @@ public class HomeController {
 
 	@ResponseBody
 	@GetMapping("/homeDetails")
-	public Map<String, Long> getHomeDetails() {
-		return homeService.getHomeDetails();
+	public ResponseEntity<ApiResponse<Map<String, Long>>> getHomeDetails() {
+		return ResponseEntity.ok(ApiResponse.ok("Home details fetched successfully", homeService.getHomeDetails()));
 	}
 
 	// CREATE
 	@PostMapping("/faqs")
-	public ResponseEntity<Faq_master> createFaq(@RequestBody FaqRequestDTO dto) {
-		return ResponseEntity.ok(faqService.createFaq(dto));
+	public ResponseEntity<ApiResponse<Faq_master>> createFaq(@RequestBody FaqRequestDTO dto) {
+		return ResponseEntity.ok(ApiResponse.ok("FAQ created successfully", faqService.createFaq(dto)));
 	}
 
 	@GetMapping("/faqsall")
-	public ResponseEntity<List<FaqRequestDTO>> getFaqsadmin() {
-		return ResponseEntity.ok(faqService.getFaqsadmin());
+	public ResponseEntity<ApiResponse<List<FaqRequestDTO>>> getFaqsadmin() {
+		return ResponseEntity.ok(ApiResponse.ok("FAQs fetched successfully", faqService.getFaqsadmin()));
 	}
 	
 	@GetMapping("/faqs")
-	public ResponseEntity<List<FaqRequestDTO>> getFaqs() {
-		return ResponseEntity.ok(faqService.getFaqs());
+	public ResponseEntity<ApiResponse<List<FaqRequestDTO>>> getFaqs() {
+		return ResponseEntity.ok(ApiResponse.ok("FAQs fetched successfully", faqService.getFaqs()));
 	}
 
 	@PutMapping("/faqs/{id}")
-	public ResponseEntity<Faq_master> updateFaq(@PathVariable Long id, @RequestBody FaqRequestDTO dto) {
-		return ResponseEntity.ok(faqService.updateFaq(id, dto));
+	public ResponseEntity<ApiResponse<Faq_master>> updateFaq(@PathVariable Long id, @RequestBody FaqRequestDTO dto) {
+		return ResponseEntity.ok(ApiResponse.ok("FAQ updated successfully", faqService.updateFaq(id, dto)));
 	}
 
 	@DeleteMapping("/faqs/{id}")
-	public ResponseEntity<String> deleteFaq(@PathVariable Long id) {
+	public ResponseEntity<ApiResponse<Object>> deleteFaq(@PathVariable Long id) {
 		faqService.deleteFaq(id);
-		return ResponseEntity.ok("FAQ deleted successfully");
+		return ResponseEntity.ok(ApiResponse.ok("FAQ deleted successfully", null));
 	}
 }

@@ -1,7 +1,6 @@
 package com.mapit.sup.trade.controller;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mapit.sup.entity.Users;
 import com.mapit.sup.repository.UserRepository;
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.FeedbackRequestDTO;
 import com.mapit.sup.trade.entity.ProductFeedback;
 import com.mapit.sup.trade.repository.ProductFeedbackRepository;
@@ -42,36 +42,24 @@ public class ProductFeedbackController {
 	private String feedbackBaseUrl;
 
 	@PostMapping("/submitFeedback")
-	public ResponseEntity<FeedbackRequestDTO> submitFeedback(
-
+	public ResponseEntity<ApiResponse<FeedbackRequestDTO>> submitFeedback(
 			@ModelAttribute FeedbackRequestDTO dto) {
-		System.out.println("feedback api called");
-
 		User user = SUPUtil.getUserDetail();
-		String username = user.getUsername();
 		Long userId1 = null;
 
-		if (user != null && username != null) {
-			Users user1 = userRepository.findByUsername(username);
-			if (user1 != null)
+		if (user != null && user.getUsername() != null) {
+			Users user1 = userRepository.findByUsername(user.getUsername());
+			if (user1 != null) {
 				userId1 = user1.getId();
+			}
 		}
 
 		try {
 			Long feedbackId = feedbackService.submitFeedback(userId1, dto);
-
-//			FeedbackRequestDTO response = new FeedbackRequestDTO();
-//
-//			response.setId(feedbackId);
-//			response.setUserId(userId1);
-//			response.setCreatedAt(java.time.LocalDateTime.now());
-//			response.setRating(dto.getRating());
-//			response.setDescription(dto.getDescription());
 			Optional<ProductFeedback> o = feedbackRepository.findById(feedbackId);
 
 			FeedbackRequestDTO response = new FeedbackRequestDTO();
-
-			if(o.isPresent()) {
+			if (o.isPresent()) {
 				ProductFeedback saved = o.get();
 				response.setId(saved.getId());
 				response.setUserId(userId1);
@@ -79,34 +67,26 @@ public class ProductFeedbackController {
 				response.setRating(saved.getRating());
 				response.setDescription(saved.getDescription());
 				List<String> imageUrls = new ArrayList<>();
-
 				if (saved.getImage_1() != null) {
-				    imageUrls.add("feedback-images/"+ saved.getImage_1());
+					imageUrls.add("feedback-images/" + saved.getImage_1());
 				}
 				if (saved.getImage_2() != null) {
-				    imageUrls.add("feedback-images/" + saved.getImage_2());
+					imageUrls.add("feedback-images/" + saved.getImage_2());
 				}
 				response.setImages1(imageUrls);
 			}
-			
 
-			return ResponseEntity.ok(response);
-
+			return ResponseEntity.ok(ApiResponse.ok("Feedback submitted successfully", response));
 		} catch (IllegalArgumentException e) {
-			FeedbackRequestDTO error = new FeedbackRequestDTO();
-			error.setDescription(e.getMessage());
-			return ResponseEntity.badRequest().body(error);
-
+			return ResponseEntity.badRequest().body(ApiResponse.fail(e.getMessage()));
 		} catch (Exception e) {
 			e.printStackTrace();
-			FeedbackRequestDTO error = new FeedbackRequestDTO();
-			error.setDescription("Server error");
-			return ResponseEntity.status(500).body(error);
+			return ResponseEntity.status(500).body(ApiResponse.fail("Server error"));
 		}
 	}
 
 	@GetMapping("/order-item/{orderItemId}")
-	public ResponseEntity<Map<String, Object>> getFeedback(@PathVariable Long orderItemId) {
+	public ResponseEntity<ApiResponse<FeedbackRequestDTO>> getFeedback(@PathVariable Long orderItemId) {
 	    User user = SUPUtil.getUserDetail();
 	    Long userId1 = null;
 
@@ -118,30 +98,22 @@ public class ProductFeedbackController {
 	    }
 
 	    FeedbackRequestDTO feedbackDto = feedbackService.getFeedback(userId1, orderItemId);
-
-	    Map<String, Object> response = new LinkedHashMap<>();
-	    response.put("status", true);
-
 	    if (feedbackDto != null) {
-	        response.put("message", "Feedback fetched successfully");
-	        response.put("data", feedbackDto);
-	    } else {
-	        response.put("message", "No feedback submitted yet for this order item");
-	        response.put("data", null); 
+	        return ResponseEntity.ok(ApiResponse.ok("Feedback fetched successfully", feedbackDto));
 	    }
-
-	    return ResponseEntity.ok(response);
+	    return ResponseEntity.ok(ApiResponse.ok("No feedback submitted yet for this order item", null));
 	}
 
 	@GetMapping("/product/review/{productMasterId}")
-	public Map<String, Object> getProductReviews(@PathVariable Long productMasterId) {
-
-		return feedbackService.getReviewsWithSummary(productMasterId);
+	public ResponseEntity<ApiResponse<Map<String, Object>>> getProductReviews(@PathVariable Long productMasterId) {
+		return ResponseEntity.ok(ApiResponse.ok("Reviews fetched successfully",
+				feedbackService.getReviewsWithSummary(productMasterId)));
 	}
 
 	@GetMapping("/inventory/review/{inventoryId}")
-	public Map<String, Object> getInventoryReviews(@PathVariable Long inventoryId) {
-		return feedbackService.getReviewsWithSummaryByInventoryId(inventoryId);
+	public ResponseEntity<ApiResponse<Map<String, Object>>> getInventoryReviews(@PathVariable Long inventoryId) {
+		return ResponseEntity.ok(ApiResponse.ok("Reviews fetched successfully",
+				feedbackService.getReviewsWithSummaryByInventoryId(inventoryId)));
 	}
 
 }

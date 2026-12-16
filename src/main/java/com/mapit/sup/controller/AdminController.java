@@ -52,6 +52,7 @@ import com.mapit.sup.service.CommonService;
 import com.mapit.sup.service.SHGService;
 import com.mapit.sup.service.UserService;
 import com.mapit.sup.trade.dto.AdminDashboardResponseDto;
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.CategorySalesDTO;
 import com.mapit.sup.trade.dto.ConversionDTO;
 import com.mapit.sup.trade.dto.DistrictProductCountDto;
@@ -211,7 +212,8 @@ public class AdminController {
 	}
 
 	@RequestMapping(value = "/fetchUserList", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
-	public String fetchUserList(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<com.mapit.sup.trade.dto.PageData<UserBean>>> fetchUserList(
+			HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching User List", user.getUsername(), user.getAuthorities());
@@ -255,11 +257,13 @@ public class AdminController {
 		Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
 
 		UserJson userJson = adminService.getAllUsers(pageable, searchBoxVal, status, username, emailId);
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String json = gson.toJson(userJson);
-
-		return json;
+		List<UserBean> rows = userJson != null && userJson.getAaData() != null ? userJson.getAaData() : List.of();
+		long total = userJson != null
+				? (userJson.getiTotalDisplayRecords() > 0 ? userJson.getiTotalDisplayRecords()
+						: userJson.getiTotalRecords())
+				: 0L;
+		return ResponseEntity.ok(ApiResponse.ok("Users fetched successfully",
+				com.mapit.sup.trade.dto.PageData.of(rows, total, pageNumber, pageDisplayLength)));
 	}
 
 	@RequestMapping(value = "/addUserForm", method = RequestMethod.GET)
@@ -272,12 +276,15 @@ public class AdminController {
 	}
 
 	@RequestMapping(value = "fetchRoles", method = RequestMethod.GET)
-	public List<RoleBean> fetchRoles(HttpServletRequest request) {
-		return adminService.fetchRoles();
+	public ResponseEntity<ApiResponse<List<RoleBean>>> fetchRoles(HttpServletRequest request) {
+		List<RoleBean> roles = adminService.fetchRoles();
+		return ResponseEntity.ok(ApiResponse.ok("Roles fetched successfully",
+				roles != null ? roles : List.of()));
 	}
 
 	@RequestMapping(value = "/addUser", method = RequestMethod.POST)
-	public ResponseObject addUser(@RequestBody UserBean userBean, HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<Object>> addUser(@RequestBody UserBean userBean, HttpServletRequest request)
+			throws Exception {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Adding User data", user.getUsername(), user.getAuthorities());
@@ -291,7 +298,7 @@ public class AdminController {
 			response.setSuccessMessage("User added successfully!");
 			logger.info("User - {}, Role - {} - User added successfully!", user.getUsername(), user.getAuthorities());
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	@RequestMapping(value = "/editUserForm/{id}", method = RequestMethod.GET)
@@ -305,15 +312,21 @@ public class AdminController {
 	}
 
 	@RequestMapping(value = "fetchUserDetails/{id}", method = RequestMethod.GET)
-	public UserBean fetchUserDetails(@PathVariable String id, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<UserBean>> fetchUserDetails(@PathVariable String id,
+			HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching User data", user.getUsername(), user.getAuthorities());
-		return adminService.fetchUserDetails(Long.parseLong(SUPUtil.decryptParam(id)));
+		UserBean bean = adminService.fetchUserDetails(Long.parseLong(SUPUtil.decryptParam(id)));
+		if (bean == null) {
+			return ResponseEntity.ok(ApiResponse.fail("User not found"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("User details fetched successfully", bean));
 	}
 
 	@RequestMapping(value = "/editUser", method = RequestMethod.POST)
-	public ResponseObject editUser(@RequestBody UserBean userBean, HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<Object>> editUser(@RequestBody UserBean userBean, HttpServletRequest request)
+			throws Exception {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Updating User data", user.getUsername(), user.getAuthorities());
@@ -336,11 +349,11 @@ public class AdminController {
 			response.setSuccessMessage("User updated successfully!");
 			logger.info("User - {}, Role - {} - User updated successfully!", user.getUsername(), user.getAuthorities());
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	@RequestMapping(value = "/deleteUser/{id}", method = RequestMethod.GET)
-	public ResponseObject deleteUser(@PathVariable Long id, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> deleteUser(@PathVariable Long id, HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Deleting User", user.getUsername(), user.getAuthorities());
@@ -355,7 +368,7 @@ public class AdminController {
 			response.setSuccessMessage("User deleted successfully!");
 			logger.info("User - {}, Role - {} - User deleted successfully!", user.getUsername(), user.getAuthorities());
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	
@@ -414,11 +427,12 @@ public class AdminController {
 	}
 
 	@GetMapping("/admin_dashboard")
-	public ResponseEntity<AdminDashboardResponseDto> dashboard(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<AdminDashboardResponseDto>> dashboard(HttpServletRequest request) {
 
 	    User user = SUPUtil.getUserDetail();
 	    if (user == null) {
-	        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new AdminDashboardResponseDto());
+	        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+	        		.body(ApiResponse.fail("Unauthorized"));
 	    }
 
 	    String compQuery = buildCompQuery(request);
@@ -428,20 +442,19 @@ public class AdminController {
 
 	    logger.info("Dashboard compQuery: {}", compQuery);
 
-	    if ((role.contains(Constants.ROLE_DEPARTMENT)) || (role.contains(Constants.ROLE_WAREHOUSE))) {
+	    if ((role.contains(Constants.ROLE_DEPARTMENT)) || (role.contains(Constants.ROLE_WAREHOUSE))
+	    		|| (role.contains(Constants.ROLE_ADMIN))) {
 	        AdminDashboardResponseDto response = getFullDashboardStats(compQuery, request);
-	        return ResponseEntity.ok(response);
+	        return ResponseEntity.ok(ApiResponse.ok("Dashboard fetched successfully", response));
 	    }
 
 	    if (role.contains(Constants.ROLE_SHG)) {
-	        AdminDashboardResponseDto error = new AdminDashboardResponseDto();
-	        error.setMessage("You are not allowed to view dashboard data");
-	        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+	        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+	        		.body(ApiResponse.fail("You are not allowed to view dashboard data"));
 	    }
 
-	    AdminDashboardResponseDto error = new AdminDashboardResponseDto();
-	    error.setMessage("Role not recognized");
-	    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+	    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+	    		.body(ApiResponse.fail("Role not recognized"));
 	}
 
 	
@@ -494,31 +507,34 @@ public class AdminController {
 
 
 	@GetMapping("/totalUsers")
-	public ResponseEntity<Long> gettotalUsers() {
+	public ResponseEntity<ApiResponse<Long>> gettotalUsers() {
 	    try {
 	        Long countTotalActiveUsers = userService.countTotalActiveUsers();
-	        return ResponseEntity.ok(countTotalActiveUsers);
+	        return ResponseEntity.ok(ApiResponse.ok("Total users fetched successfully", countTotalActiveUsers));
 	    } catch (Exception ex) {
 	        throw new RuntimeException("Error fetching total user count.", ex);
 	    }
 	}
 
 	@GetMapping("/viewconfirmed")
-	public ResponseEntity<List<OrderDetailDTO>> getTotalOrders(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<OrderDetailDTO>>> getTotalOrders(HttpServletRequest request) {
 	    String compQuery = buildCompQuery(request);
-	    return ResponseEntity.ok(orderService.getTotalOrders(compQuery));
+	    return ResponseEntity.ok(ApiResponse.ok("Confirmed orders fetched successfully",
+	    		orderService.getTotalOrders(compQuery)));
 	}
 
 	@GetMapping("/viewcancelled")
-	public ResponseEntity<List<OrderDetailDTO>> getCancelledOrders(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<OrderDetailDTO>>> getCancelledOrders(HttpServletRequest request) {
 	    String compQuery = buildCompQuery(request);
-	    return ResponseEntity.ok(orderService.getCancelledOrders(compQuery));
+	    return ResponseEntity.ok(ApiResponse.ok("Cancelled orders fetched successfully",
+	    		orderService.getCancelledOrders(compQuery)));
 	}
 
 	@GetMapping("/viewreturned")
-	public ResponseEntity<List<OrderDetailDTO>> getReturnedOrders(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<OrderDetailDTO>>> getReturnedOrders(HttpServletRequest request) {
 	    String compQuery = buildCompQuery(request);
-	    return ResponseEntity.ok(orderService.getReturnedOrders(compQuery));
+	    return ResponseEntity.ok(ApiResponse.ok("Returned orders fetched successfully",
+	    		orderService.getReturnedOrders(compQuery)));
 	}
 
 	//*************************************warehouse***************************************
@@ -526,43 +542,43 @@ public class AdminController {
 	// ===================================shg/warehouse dashboard==========================
 
 	@GetMapping("/shg/activity")
-	public ResponseEntity<ShgActivityReport> getShgActivityReport() {
+	public ResponseEntity<ApiResponse<ShgActivityReport>> getShgActivityReport() {
 		ShgActivityReport report = shgReportService.getShgOnboardingAndActivityReport();
-		return ResponseEntity.ok(report);
+		return ResponseEntity.ok(ApiResponse.ok("SHG activity report fetched successfully", report));
 	}
 
 	// ========================Distict/block filter===================
 	// localhost:8080/aajiveekamart/admin1/activity_filter?districtId=45&blockId=247
 	@GetMapping("/shg/activity_filter")
-	public ResponseEntity<ShgActivityReport> getShgActivityReport(
+	public ResponseEntity<ApiResponse<ShgActivityReport>> getShgActivityReport(
 			@RequestParam(name = "districtId", required = false) Long districtId,
 			@RequestParam(name = "blockId", required = false) Long blockId) {
 		ShgActivityReport report = shgReportService.getShgOnboardingAndActivityReport(districtId, blockId);
 
-		return ResponseEntity.ok(report);
+		return ResponseEntity.ok(ApiResponse.ok("SHG activity report fetched successfully", report));
 	}
 
 	// ======================Warehouse-wiseSaleReport======================================
 	//@GetMapping("/shg/sales_report")
 	@GetMapping("/warehouse/sales_report")
-	public ResponseEntity<List<WarehouseSaleReportDto>> getWarehouseSales() {
+	public ResponseEntity<ApiResponse<List<WarehouseSaleReportDto>>> getWarehouseSales() {
 		List<WarehouseSaleReportDto> report = warehouseService.getWarehouseWiseSaleReport();
-		return ResponseEntity.ok(report);
+		return ResponseEntity.ok(ApiResponse.ok("Warehouse sales report fetched successfully", report));
 	}
 
 	// ==============SHG-wise Product Sale
 	// Report===================================================
 	@GetMapping("/shg/sales_product_report")
-	public ResponseEntity<List<ShgProductSaleDto>> getShgProductSales() {
+	public ResponseEntity<ApiResponse<List<ShgProductSaleDto>>> getShgProductSales() {
 		List<ShgProductSaleDto> report = shgReportService.getShgWiseProductSaleReport();
-		return ResponseEntity.ok(report);
+		return ResponseEntity.ok(ApiResponse.ok("SHG product sales fetched successfully", report));
 	}
 
 	// =========================Dashboard API Development===Create combined
 	// localhost:8080/aajiveekamart/admin1/summary
 	// l============Total sale,Active  SHGs,Total products,Category distribution====
 	@GetMapping("/shg/summary")
-	public ResponseEntity<ShgDashboardSummaryDto> getDashboardSummary() {
+	public ResponseEntity<ApiResponse<ShgDashboardSummaryDto>> getDashboardSummary() {
 
 		ShgDashboardSummaryDto summary = null;
 
@@ -575,15 +591,15 @@ public class AdminController {
 			summary = new ShgDashboardSummaryDto();
 		}
 
-		return ResponseEntity.ok(summary);
+		return ResponseEntity.ok(ApiResponse.ok("SHG summary fetched successfully", summary));
 	}
 
 	@GetMapping("/shg/counts-with-sale")
-	public ResponseEntity<ShgDashboardSummaryCountsDto> getShgDashboardCounts() {
+	public ResponseEntity<ApiResponse<ShgDashboardSummaryCountsDto>> getShgDashboardCounts() {
 
 		ShgDashboardSummaryCountsDto counts = orderService.getShgSpecificDashboardCounts();
 
-		return ResponseEntity.ok(counts);
+		return ResponseEntity.ok(ApiResponse.ok("SHG counts fetched successfully", counts));
 	}
 	
 	
@@ -592,9 +608,9 @@ public class AdminController {
 	
 	
 	@GetMapping("/shg/dashboard")
-	public ResponseEntity<AdminDashboardResponseDto> shgdashboard() {
+	public ResponseEntity<ApiResponse<AdminDashboardResponseDto>> shgdashboard() {
 		AdminDashboardResponseDto response = getFullShgDashboardStats();
-		return ResponseEntity.ok(response);
+		return ResponseEntity.ok(ApiResponse.ok("SHG dashboard fetched successfully", response));
 	}
 
 	public AdminDashboardResponseDto getFullShgDashboardStats() {
@@ -634,41 +650,41 @@ public class AdminController {
 	
 	// Endpoint for Cancelled Orders (Status 2)
 	@GetMapping("/shg/viewconfirmed")
-	public ResponseEntity<List<OrderDetailDTO>> getShgTotalOrders() {
+	public ResponseEntity<ApiResponse<List<OrderDetailDTO>>> getShgTotalOrders() {
 		final Long SHGCODE =getUserails();
 		
 		List<OrderDetailDTO> details = orderService.getShgTotalOrders(SHGCODE);
-		return ResponseEntity.ok(details);
+		return ResponseEntity.ok(ApiResponse.ok("SHG confirmed orders fetched successfully", details));
 	}
 
 	// Endpoint for Cancelled Orders (Status 6)
 
 	@GetMapping("/shg/viewcancelled")
-	public ResponseEntity<List<OrderDetailDTO>> getShgCancelledOrders() {
+	public ResponseEntity<ApiResponse<List<OrderDetailDTO>>> getShgCancelledOrders() {
 		final Long SHGCODE =getUserails();
 		List<OrderDetailDTO> details = orderService.getShgCancelledOrders(SHGCODE);
-		return ResponseEntity.ok(details);
+		return ResponseEntity.ok(ApiResponse.ok("SHG cancelled orders fetched successfully", details));
 	}
 
 	// Endpoint for Returned Orders (Status 8)
 
 	@GetMapping("/shg/viewreturned")
-	public ResponseEntity<List<OrderDetailDTO>> getShgReturnedOrders() {
+	public ResponseEntity<ApiResponse<List<OrderDetailDTO>>> getShgReturnedOrders() {
 		
 		 
 		final Long SHGCODE =getUserails();
 		List<OrderDetailDTO> details = orderService.getShgReturnedOrders(SHGCODE);
-		return ResponseEntity.ok(details);
+		return ResponseEntity.ok(ApiResponse.ok("SHG returned orders fetched successfully", details));
 	}
 	
 	
 	@GetMapping("/getusers")
-	public ResponseEntity<Long> getUsers() {
+	public ResponseEntity<ApiResponse<Long>> getUsers() {
 
 	    long username = getUserails(); // SHG116420
 
 	    
-	    return ResponseEntity.ok(username); // username return karo
+	    return ResponseEntity.ok(ApiResponse.ok("User id fetched successfully", username));
 	}
 
 

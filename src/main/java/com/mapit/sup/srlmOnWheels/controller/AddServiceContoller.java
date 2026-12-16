@@ -17,6 +17,8 @@ import com.mapit.sup.srlmOnWheels.dto.AddServiceDto;
 import com.mapit.sup.srlmOnWheels.dto.ServiceDetailsDto;
 import com.mapit.sup.srlmOnWheels.entity.ServiceCategoryMaster;
 import com.mapit.sup.srlmOnWheels.service.ServiceRequestService;
+import com.mapit.sup.trade.dto.ApiResponse;
+import com.mapit.sup.trade.dto.PageData;
 import com.mapit.sup.trade.exception.ResourceNotFoundException;
 
 @RestController
@@ -27,42 +29,50 @@ public class AddServiceContoller {
 	ServiceRequestService serviceRequestService;
 
 	@PostMapping("/addService")
-	public ResponseEntity<AddServiceDto> addService(@RequestBody AddServiceDto dto) {
+	public ResponseEntity<ApiResponse<AddServiceDto>> addService(@RequestBody AddServiceDto dto) {
 		AddServiceDto res = serviceRequestService.addService(dto);
 
 		if (!Boolean.TRUE.equals(res.getFlag())) {
-			return ResponseEntity.badRequest().body(res);
+			return ResponseEntity.badRequest()
+					.body(ApiResponse.fail(res.getMessage() != null ? res.getMessage() : "Failed to add service", res));
 		}
-		return ResponseEntity.ok(res);
+		return ResponseEntity.ok(ApiResponse.ok(
+				res.getMessage() != null ? res.getMessage() : "Service added successfully", res));
 	}
 
 	@GetMapping("/getServiceCategoriesWithChild")
-	public List<ServiceCategoryMaster> getCategoriesWithChild() {
-		return serviceRequestService.getCategoriesWithChild();
+	public ResponseEntity<ApiResponse<List<ServiceCategoryMaster>>> getCategoriesWithChild() {
+		List<ServiceCategoryMaster> list = serviceRequestService.getCategoriesWithChild();
+		return ResponseEntity.ok(ApiResponse.ok("Service categories fetched successfully",
+				list != null ? list : List.of()));
 	}
 
 	@GetMapping("/getServiceDetails")
-	public List<ServiceDetailsDto> getServiceDetails() {
+	public ResponseEntity<ApiResponse<List<ServiceDetailsDto>>> getServiceDetails() {
 
 		List<ServiceDetailsDto> res = serviceRequestService.getServiceDetails();
 
 		if (res == null || res.isEmpty()) {
 			throw new ResourceNotFoundException("Data not found");
 		}
-		return res;
+		return ResponseEntity.ok(ApiResponse.ok("Service details fetched successfully", res));
 	}
 
 	@GetMapping("/getAllServices")
-	public Page<ServiceDetailsDto> getAllServices(@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size, @RequestParam(defaultValue = "id") String sortBy,
-			@RequestParam(defaultValue = "desc") String sortDir, @RequestParam(required = false) String search,
-			@RequestParam(required = false) Long categoryId, @RequestParam(required = false) Long subCategoryId) {
+	public ResponseEntity<ApiResponse<PageData<ServiceDetailsDto>>> getAllServices(
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
+			@RequestParam(defaultValue = "id") String sortBy, @RequestParam(defaultValue = "desc") String sortDir,
+			@RequestParam(required = false) String search, @RequestParam(required = false) Long categoryId,
+			@RequestParam(required = false) Long subCategoryId) {
 
-		return serviceRequestService.getAllServices(page, size, sortBy, sortDir, search, categoryId, subCategoryId);
+		Page<ServiceDetailsDto> result = serviceRequestService.getAllServices(page, size, sortBy, sortDir, search,
+				categoryId, subCategoryId);
+		return ResponseEntity.ok(ApiResponse.ok("Services fetched successfully", PageData.from(result)));
 	}
 
 	@GetMapping("/timeSlots")
-	public ResponseObject getTimeSlots() {
-		return serviceRequestService.getTimeSlots();
+	public ResponseEntity<ApiResponse<Object>> getTimeSlots() {
+		ResponseObject response = serviceRequestService.getTimeSlots();
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 }

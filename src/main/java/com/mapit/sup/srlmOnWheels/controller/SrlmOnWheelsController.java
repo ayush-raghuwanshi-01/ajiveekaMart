@@ -197,7 +197,7 @@ public class SrlmOnWheelsController {
 		}
 	}
 
-	private static final int OTP_EXPIRY_MINUTES = 10;
+	private static final int OTP_EXPIRY_MINUTES = com.mapit.sup.constants.Constants.OTP_EXPIRY_MINUTES;
 
 	@PostMapping("/verifyOtpForForgotPassword")
 	public ResponseObject verifyOtpForForgotPassword(@RequestBody Map<String, String> request) {

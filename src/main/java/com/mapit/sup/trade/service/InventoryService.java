@@ -11,12 +11,16 @@ import com.mapit.sup.trade.dto.ApiPage;
 import com.mapit.sup.trade.dto.InventoryDTO;
 import com.mapit.sup.trade.dto.InventoryHistoryDTO;
 import com.mapit.sup.trade.dto.InventoryListRowDTO;
+import com.mapit.sup.trade.dto.InventoryWithReceiptDTO;
 import com.mapit.sup.trade.entity.Inventory;
 import com.mapit.sup.trade.entity.OrderItem;
 
 public interface InventoryService {
 
 	InventoryDTO upsert(InventoryDTO dto, String actor);
+
+	/** Create inventory + receipt in one DB transaction (both succeed or both roll back). */
+	InventoryWithReceiptDTO createWithReceipt(InventoryDTO dto, String actor);
 
 	ApiPage<InventoryListRowDTO> list( String compQuery, Integer districtId, Integer blockId, Long categoryId, Long subCategoryId,
 			int page, int size);
@@ -53,9 +57,14 @@ public interface InventoryService {
 //    public void releaseReservedInventory(Long productMappingId, Long warehouseId, Long InventoryId, Double quantity);
 	
 	//*****************************
-    InventoryDTO updateByProductMappingWithImages(
+    /**
+     * Update inventory by PMS; when {@code createReceipt} is true, also create receipt
+     * in the same DB transaction.
+     */
+    InventoryWithReceiptDTO updateByProductMappingWithImages(
             InventoryDTO dto,
-            String actor);
+            String actor,
+            boolean createReceipt);
 
     boolean isProductMappingExist(Long pmsId);
     InventoryDTO getByProductMappingId(Long pmsId);

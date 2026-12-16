@@ -2,7 +2,6 @@ package com.mapit.sup.controller;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Date;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -30,6 +29,7 @@ import com.mapit.sup.entity.OtpGeneration;
 import com.mapit.sup.entity.Users;
 import com.mapit.sup.exception.SUPBusinessException;
 import com.mapit.sup.repository.OtpGenerationRepository;
+import com.mapit.sup.service.CommonService;
 import com.mapit.sup.service.Login2faService;
 import com.mapit.sup.service.UserService;
 import com.mapit.sup.trade.dto.ApiResponse;
@@ -61,7 +61,8 @@ public class Auth2faController {
 	@Autowired
 	private OtpGenerationRepository otpGenerationRepository;
 
-	private static final int LOGIN_OTP_EXPIRY_MINUTES = 10;
+	@Autowired
+	private CommonService commonService;
 
 	@PostMapping("/verify-2fa")
 	public ResponseEntity<ApiResponse<LoginSessionData>> verify2fa(@RequestBody Map<String, String> body,
@@ -272,20 +273,9 @@ public class Auth2faController {
 		return data;
 	}
 
-	/** Same 10-minute check as signup verifyOtp, without the hardcoded bypass. */
+	/** Same 10-minute check as signup / SHG / department OTP (Constants.OTP_EXPIRY_MINUTES). */
 	private String validateLoginOtp(String mobile, String otp) {
-		OtpGeneration otpFromDb = otpGenerationRepository.findByEmailIdMobileNo(mobile);
-		if (otpFromDb == null || otpFromDb.getOtp() == null || otpFromDb.getCreatedDate() == null) {
-			return "OTP not generated for this mobile number.";
-		}
-		long diffMinutes = (new Date().getTime() - otpFromDb.getCreatedDate().getTime()) / (1000 * 60);
-		if (diffMinutes > LOGIN_OTP_EXPIRY_MINUTES) {
-			return "OTP has expired. Please generate a new one.";
-		}
-		if (!otpFromDb.getOtp().toString().equals(otp.trim())) {
-			return "Invalid OTP. Please check and try again.";
-		}
-		return null;
+		return commonService.validateMobileOtp(mobile, otp);
 	}
 
 	private void clearLoginOtp(String mobile) {

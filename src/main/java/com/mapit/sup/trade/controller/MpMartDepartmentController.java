@@ -75,6 +75,8 @@ import com.mapit.sup.trade.bean.RequirementBean;
 import com.mapit.sup.trade.bean.RequirementStatusBean;
 import com.mapit.sup.trade.bean.ShgSrlmMemberActivityBean;
 import com.mapit.sup.trade.bean.UnitBean;
+import com.mapit.sup.trade.dto.ApiResponse;
+import com.mapit.sup.trade.dto.PageData;
 import com.mapit.sup.trade.dto.PincodeLookupResponse;
 import com.mapit.sup.trade.entity.Customer;
 import com.mapit.sup.trade.entity.ProductSupplierAttribute;
@@ -159,8 +161,8 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "fetchSHGByNameOrCodeForProductMapping", method = RequestMethod.GET)
 	@ResponseBody
-	public List<String> fetchSupplierByNameOrCode(@RequestParam(value = "query") String query,
-			HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<String>>> fetchSupplierByNameOrCode(
+			@RequestParam(value = "query") String query, HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		if (user != null)
 			logger.info("User - {}, Role - {} - Fetching fetchSHGByNameOrCodeForProductMapping", user.getUsername(),
@@ -182,17 +184,16 @@ public class MpMartDepartmentController {
 				}
 			}
 		}
-//		String entityType = request.getParameter("entityType") != null ? request.getParameter("entityType")
-//				: request.getSession().getAttribute("entityType").toString();
 		if (entityType != null && !entityType.isEmpty()) {
 			shgList = mpMartService.getAllSHGByNameOrCodeForProductMapping(userProfileBean, query, entityType);
 		}
-		return shgList;
+		return ResponseEntity.ok(ApiResponse.ok("SHG suggestions fetched successfully",
+				shgList != null ? shgList : List.of()));
 	}
 
 	@RequestMapping(value = "addShgInBucket2", method = RequestMethod.GET)
 	@ResponseBody
-	public ResponseObject addShgInSulmBucket(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> addShgInSulmBucket(HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData", user.getUsername(), user.getAuthorities());
 		String ShgCodeStr = SUPUtil.decryptParam(request.getParameter("ShgCode"));
@@ -228,7 +229,7 @@ public class MpMartDepartmentController {
 				// shgBean);
 			}
 
-			if (errorMsg != null) {
+			if (errorMsg != null && !errorMsg.isEmpty()) {
 				response.setErrorMessage(errorMsg);
 				logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), errorMsg);
 			} else {
@@ -239,48 +240,44 @@ public class MpMartDepartmentController {
 		} catch (Exception e) {
 			String errorMsgEx = e.getMessage();
 			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), errorMsgEx);
+			response.setErrorMessage(errorMsgEx != null ? errorMsgEx : "Request failed");
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@GetMapping(value = "fetchCategories")
-	public List<CategoryBean> fetchCategories(HttpServletRequest request) {
-
-		List<CategoryBean> categoryList = categoryService.getAllParentCategories();// .stream().filter(c ->
-																					// c.getIsFeatured()!=null &&
-																					// c.getIsFeatured().equals(1)).collect(Collectors.toList());
+	public ResponseEntity<ApiResponse<List<CategoryBean>>> fetchCategories(HttpServletRequest request) {
+		List<CategoryBean> categoryList = categoryService.getAllParentCategories();
 		logger.info("--------------->" + new Gson().toJson(categoryList));
-		return categoryList;
+		return ResponseEntity.ok(ApiResponse.ok("Categories fetched successfully",
+				categoryList != null ? categoryList : List.of()));
 	}
 
 	@GetMapping(value = "fetchUnits")
-	public List<UnitBean> fetchUnits(HttpServletRequest request) {
-
-		List<UnitBean> unitList = unitService.getAllUnits();// .stream().filter(c -> c.getIsFeatured()!=null &&
-															// c.getIsFeatured().equals(1)).collect(Collectors.toList());
+	public ResponseEntity<ApiResponse<List<UnitBean>>> fetchUnits(HttpServletRequest request) {
+		List<UnitBean> unitList = unitService.getAllUnits();
 		logger.info("--------------->" + new Gson().toJson(unitList));
-		return unitList;
+		return ResponseEntity.ok(ApiResponse.ok("Units fetched successfully", unitList != null ? unitList : List.of()));
 	}
 
 	@GetMapping(value = "fetchSubCategories")
-	public List<CategoryBean> fetchSubCategories(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<CategoryBean>>> fetchSubCategories(HttpServletRequest request) {
 		Long parentId = Long.parseLong(request.getParameter("categoryId"));
 		System.out.println(parentId + "=parentId");
-		List<CategoryBean> categoryList = categoryService.getAllChildCategories(parentId);// .stream().filter(c ->
-																							// c.getIsFeatured()!=null
-																							// &&
-																							// c.getIsFeatured().equals(1)).collect(Collectors.toList());
+		List<CategoryBean> categoryList = categoryService.getAllChildCategories(parentId);
 		logger.info("--------------->" + new Gson().toJson(categoryList));
-		return categoryList;
+		return ResponseEntity.ok(ApiResponse.ok("Subcategories fetched successfully",
+				categoryList != null ? categoryList : List.of()));
 	}
 
 	@GetMapping(value = "fetchProductList")
-	public List<ProductMasterBean> fetchProductList(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<ProductMasterBean>>> fetchProductList(HttpServletRequest request) {
 		Long subCategoryId = Long.parseLong(request.getParameter("categoryId"));
 		String ShgCodeStr = SUPUtil.decryptParam(request.getParameter("shgGroupCode"));
 		String groupCode = SUPUtil.getBetweenStrings(ShgCodeStr, "[", "]");
 		List<ProductMasterBean> productList = productMasterService.getProductMasterList(subCategoryId, groupCode);
-		return productList;
+		return ResponseEntity.ok(ApiResponse.ok("Products fetched successfully",
+				productList != null ? productList : List.of()));
 	}
 
 	@RequestMapping(value = "setEntityType", method = RequestMethod.GET)
@@ -348,7 +345,15 @@ public class MpMartDepartmentController {
 	
 
 	@RequestMapping(value = "fetchSHGDetails", method = RequestMethod.GET)
-	public Object fetchSHGDetails(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> fetchSHGDetails(HttpServletRequest request) {
+		Object result = fetchSHGDetailsPayload(request);
+		if (result == null) {
+			return ResponseEntity.ok(ApiResponse.fail("No details found for given entity"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("SHG details fetched successfully", result));
+	}
+
+	private Object fetchSHGDetailsPayload(HttpServletRequest request) {
 
 		try {
 	        System.out.println("=== fetchSHGDetails CALLED ===");
@@ -544,24 +549,20 @@ public class MpMartDepartmentController {
 	 * null; }
 	 */
 	@RequestMapping(value = "fetchSHGDetailsToSHow", method = RequestMethod.GET)
-	public SrlmShgBean fetchSHGDetailsToSHow(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<SrlmShgBean>> fetchSHGDetailsToSHow(HttpServletRequest request) {
 		try {
-			System.out.println("Call");
 			String ShgCodeStr = SUPUtil.decryptParam(request.getParameter("shgGroupCode"));
 			Long sessionId = Long.parseLong(request.getParameter("sessionId"));
 			SrlmShgBean bean = new SrlmShgBean();
 			ShgBean shgBean = sHGService.fetchShg(2L, ShgCodeStr, sessionId);
 			if ("Yes".equals(shgBean.getIsData())) {
-				return shgBean.getSrlm();
+				return ResponseEntity.ok(ApiResponse.ok("SHG details fetched successfully", shgBean.getSrlm()));
 			}
-
-			return bean;
+			return ResponseEntity.ok(ApiResponse.ok("SHG details fetched successfully", bean));
 		} catch (Exception e) {
-			String errorMsg = e.getMessage();
 			logger.info("------Data not found--------->");
-
+			return ResponseEntity.ok(ApiResponse.fail("SHG details not found"));
 		}
-		return null;
 	}
 
 	@RequestMapping(value = "/shgProductMapping", method = RequestMethod.GET)
@@ -576,8 +577,7 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "/submitProductMapping", method = RequestMethod.POST)
-
-	public ResponseObject submitProductMapping(ProductMappingBean productMappingBean,
+	public ResponseEntity<ApiResponse<Object>> submitProductMapping(ProductMappingBean productMappingBean,
 			HttpServletRequest httpServletRequest) throws Exception {
 		
 		long checkIfExist = mpMartService.checkIfProductExist(productMappingBean); //check if product is already mapped with same shg and category
@@ -585,12 +585,10 @@ public class MpMartDepartmentController {
 		if(checkIfExist == 1) {
 			ResponseObject response = new ResponseObject();
 			response.setErrorMessage("This Product is already mapped,please select another product");
-			return response;
-			
+			return envelopeMutation(response);
 		}
 
 		logger.info("Inside  submitProductMapping method");
-		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 
@@ -599,7 +597,7 @@ public class MpMartDepartmentController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				return response;
+				return envelopeMutation(response);
 			}
 			response.setSuccessMessage("Product Mapping Created Successfully.");
 		} catch (Exception e) {
@@ -607,7 +605,7 @@ public class MpMartDepartmentController {
 			response.setErrorMessage("There is some problem while processing your request, Please try again later.");
 		}
 
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/shgProductMappingApproval", method = RequestMethod.GET)
@@ -634,19 +632,19 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/fetchMyProductMappingList", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchMyProductMappingList(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<PageData<ProductSupplierMappingBean>>> fetchMyProductMappingList(
+			HttpServletRequest request) throws Exception {
 
 		User user = SUPUtil.getUserDetail();
-		SRLMSHGProducListJson jsonResponse = new SRLMSHGProducListJson();
-
 		int rowCounts = 0;
 		List<ProductSupplierMappingBean> bean = new ArrayList<>();
+		int pageNumber = 0;
+		int pageDisplayLength = 10;
 
 		try {
 			String searchBoxVal = request.getParameter("searchBoxVal");
 			String dispStatus = request.getParameter("dispStatus");
 
-			// ✅ only this logic matters
 			String shgGroupCode = SUPUtil.getShgGroupCodeFromLogin(user != null ? user.getUsername() : null);
 
 			Map<String, String> requestMap = new LinkedHashMap<>();
@@ -654,24 +652,14 @@ public class MpMartDepartmentController {
 			requestMap.put("dispStatus", dispStatus);
 			requestMap.put("shgGroupCode", shgGroupCode);
 
-			// paging + sorting
 			String sSortCol = request.getParameter("iSortCol_0");
 			String sSortDir = request.getParameter("sSortDir_0");
 			String sColName = request.getParameter("mDataProp_" + sSortCol);
 
-			Integer pageNumber = 0;
-			Integer pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
+			pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
 			if (request.getParameter("iDisplayStart") != null) {
 				pageNumber = (Integer.valueOf(request.getParameter("iDisplayStart")) / pageDisplayLength);
 			}
-
-//			Sort sort;
-//			if (sColName != null) {
-//				sort = StringUtils.equals("asc", sSortDir) ? Sort.by(Direction.ASC, sColName);
-//						: Sort.by(Direction.DESC, sColName);
-//			} else {
-//				sort = Sort.by(Direction.DESC, "id");
-//			}
 
 			Sort sort;
 			if (sColName != null) {
@@ -684,7 +672,6 @@ public class MpMartDepartmentController {
 			
 			Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
 
-			// ✅ no group code => return empty
 			if (shgGroupCode != null) {
 				rowCounts = mpMartService.getMySHGProductListCount(pageable, null, requestMap);
 				if (rowCounts > 0) {
@@ -697,30 +684,27 @@ public class MpMartDepartmentController {
 					+ (user != null ? user.getAuthorities() : "NA") + " - " + e.getMessage(), e);
 		}
 
-		jsonResponse.setiTotalDisplayRecords(rowCounts);
-		jsonResponse.setiTotalRecords(rowCounts);
-		jsonResponse.setAaData(bean);
-
-		return new GsonBuilder().setPrettyPrinting().create().toJson(jsonResponse);
+		return ResponseEntity.ok(ApiResponse.ok("Product mapping list fetched successfully",
+				PageData.of(bean != null ? bean : List.of(), rowCounts, pageNumber, pageDisplayLength)));
 	}
 
 	@RequestMapping(value = "/fetchSRLMSHGsProductList", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
-
 	@ResponseBody
-	public String fetchSRLMSHGsProductList(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<PageData<ProductSupplierMappingBean>>> fetchSRLMSHGsProductList(
+			HttpServletRequest request) throws Exception {
 		User user = SUPUtil.getUserDetail();
-
-		SRLMSHGProducListJson jsonResponse = new SRLMSHGProducListJson();
+		int rowCounts = 0;
+		List<ProductSupplierMappingBean> bean = new ArrayList<>();
+		int pageNumber = 0;
+		int pageDisplayLength = 10;
 
 		try {
-
 			String searchBoxVal = request.getParameter("searchBoxVal");
 			String isStitchingUniform = request.getParameter("isStitchingUniform");
 			String dispStatus = request.getParameter("dispStatus");
 			String district = request.getParameter("district");
 			String localbody = request.getParameter("localbody");
 			String block = request.getParameter("block");
-			int rowCounts = 0;
 
 			Map<String, String> requestMap = new LinkedHashMap<String, String>();
 			requestMap.put("searchBoxVal", searchBoxVal);
@@ -734,11 +718,7 @@ public class MpMartDepartmentController {
 			String sSortDir = request.getParameter("sSortDir_0");
 			String sColName = request.getParameter("mDataProp_" + sSortCol);
 
-			// Fetch the page number from client
-			Integer pageNumber = 0;
-
-			// Fetch Page display length
-			Integer pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
+			pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
 
 			if (null != request.getParameter("iDisplayStart")) {
 				pageNumber = (Integer.valueOf(request.getParameter("iDisplayStart")) / pageDisplayLength);
@@ -752,10 +732,9 @@ public class MpMartDepartmentController {
 					sort = Sort.by(Direction.DESC, sColName);
 				}
 			} else {
-				sort = Sort.by(Direction.DESC, "id");// default sorting
+				sort = Sort.by(Direction.DESC, "id");
 			}
 			Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
-			List<ProductSupplierMappingBean> bean = new ArrayList<>();
 			if (user != null) {
 				ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
 				rowCounts = mpMartService.getSRLMSHGsProductListCount(pageable, userProfileBean, requestMap);
@@ -763,21 +742,18 @@ public class MpMartDepartmentController {
 					bean = mpMartService.getSRLMSHGsProductList(pageable, userProfileBean, requestMap);
 				}
 			}
-			jsonResponse.setiTotalDisplayRecords(rowCounts);
-			jsonResponse.setiTotalRecords(rowCounts);
-			jsonResponse.setAaData(bean);
 		} catch (Exception e) {
 			String errorMsg = e.getMessage();
-			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + errorMsg);
+			logger.error("User - " + (user != null ? user.getUsername() : "NA") + ", Role - "
+					+ (user != null ? user.getAuthorities() : "NA") + " - " + errorMsg);
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String responseJson = gson.toJson(jsonResponse);
-		return responseJson;
+		return ResponseEntity.ok(ApiResponse.ok("SHG product list fetched successfully",
+				PageData.of(bean != null ? bean : List.of(), rowCounts, pageNumber, pageDisplayLength)));
 	}
 
 	@RequestMapping(value = "updateShgProductList", method = RequestMethod.GET)
 	@ResponseBody
-	public ResponseObject updateShgProductList(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> updateShgProductList(HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		// String shgCode = SUPUtil.decryptParam(request.getParameter("shgCode"));
@@ -801,9 +777,7 @@ public class MpMartDepartmentController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				// Map<String,String> responseMap= new HashMap<String, String>();
-				// responseMap.put("error", errorMsg);
-				return response;
+				return envelopeMutation(response);
 			}
 
 			Map<String, String> responseMap = new HashMap<String, String>();
@@ -818,12 +792,12 @@ public class MpMartDepartmentController {
 			response.setErrorMessage(e.getMessage());
 		}
 
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "updateRequirementList", method = RequestMethod.GET)
 	@ResponseBody
-	public ResponseObject updateRequirementList(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> updateRequirementList(HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		// String shgCode = SUPUtil.decryptParam(request.getParameter("shgCode"));
@@ -847,9 +821,7 @@ public class MpMartDepartmentController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				// Map<String,String> responseMap= new HashMap<String, String>();
-				// responseMap.put("error", errorMsg);
-				return response;
+				return envelopeMutation(response);
 			}
 
 			Map<String, String> responseMap = new HashMap<String, String>();
@@ -865,7 +837,7 @@ public class MpMartDepartmentController {
 			response.setErrorMessage(e.getMessage());
 		}
 
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@GetMapping(value = "/shgProductDetails/{productIdEnc}")
@@ -895,15 +867,15 @@ public class MpMartDepartmentController {
 //	}
 
 	@GetMapping(value = "/productDetailss/{id}")
-	public ProductMappingBean productDetails(@PathVariable String id, HttpServletRequest request, Model model) {
-		User user = SUPUtil.getUserDetail();
+	public ResponseEntity<ApiResponse<ProductMappingBean>> productDetails(@PathVariable String id,
+			HttpServletRequest request, Model model) {
 		Long productId = Long.parseLong(id);
-//		ModelAndView modelAndView = new ModelAndView("trade/productDetails");
-//		
-//
-//		modelAndView.addObject("productDetail", mpMartService.getSHGProductDetails(productId));
-		System.out.println("tester" + mpMartService.getSHGProductDetails(productId));
-		return mpMartService.getSHGProductDetails(productId);
+		ProductMappingBean bean = mpMartService.getSHGProductDetails(productId);
+		System.out.println("tester" + bean);
+		if (bean == null) {
+			return ResponseEntity.ok(ApiResponse.fail("Product details not found"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("Product details fetched successfully", bean));
 	}
 
 	@RequestMapping(value = "/requirementList/{id}")
@@ -919,24 +891,27 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "fetchSRLMSHGsMemberInformationProductList", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchSRLMSHGsMemberInformationProductList(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<ProductSHGMemberMappingBean>>> fetchSRLMSHGsMemberInformationProductList(
+			HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
-		logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information", user.getUsername(),
-				user.getAuthorities());
-		List<ProductSHGMemberMappingBean> json = null;
+		logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information",
+				user != null ? user.getUsername() : "NA", user != null ? user.getAuthorities() : "NA");
+		List<ProductSHGMemberMappingBean> json = List.of();
 		try {
 			String shgGroupCode = request.getParameter("shgGroupCode");
 			String productId = request.getParameter("productId");
 			Long shgCode = Long.parseLong(shgGroupCode);
 			Long proId = Long.parseLong(productId);
-			json = mpMartService.fetchSrlmSHGMemberByShgGroupCodeProduct(shgCode, proId);
+			List<ProductSHGMemberMappingBean> rows =
+					mpMartService.fetchSrlmSHGMemberByShgGroupCodeProduct(shgCode, proId);
+			json = rows != null ? rows : List.of();
 		} catch (Exception e) {
 			String errorMsg = e.getMessage();
-			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), errorMsg);
+			logger.error("User - {}, Role - {} - {}", user != null ? user.getUsername() : "NA",
+					user != null ? user.getAuthorities() : "NA", errorMsg);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch member information"));
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
+		return ResponseEntity.ok(ApiResponse.ok("Member information fetched successfully", json));
 	}
 //		 @RequestMapping(value = "/fetchProductDescList/{productId}", method = RequestMethod.GET)
 //			@ResponseBody
@@ -1055,14 +1030,17 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/fetchProductReqListUser", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchProductReqListUser(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<PageData<RequirementBean>>> fetchProductReqListUser(HttpServletRequest request)
+			throws Exception {
 		User user = SUPUtil.getUserDetail();
-		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
+		logger.info("User - {}, Role - {} - Fetching product requirement list", user.getUsername(),
 				user.getAuthorities());
-		SRLMSHGDescriptionListJson jsonResponse = new SRLMSHGDescriptionListJson();
+		int rowCounts = 0;
+		int pageNumber = 0;
+		int pageDisplayLength = 10;
+		List<RequirementBean> bean = new ArrayList<>();
 
 		try {
-
 			String searchBoxVal = request.getParameter("searchBoxVal");
 			String isStitchingUniform = request.getParameter("isStitchingUniform");
 			String isApproved = request.getParameter("isApproved");
@@ -1070,7 +1048,6 @@ public class MpMartDepartmentController {
 			String localbody = request.getParameter("localbody");
 			String block = request.getParameter("block");
 			String status = request.getParameter("status");
-			int rowCounts = 0;
 
 			Map<String, String> requestMap = new LinkedHashMap<String, String>();
 			requestMap.put("searchBoxVal", searchBoxVal);
@@ -1085,13 +1062,10 @@ public class MpMartDepartmentController {
 			String sSortDir = request.getParameter("sSortDir_0");
 			String sColName = request.getParameter("mDataProp_" + sSortCol);
 
-			// Fetch the page number from client
-			Integer pageNumber = 0;
-
-			// Fetch Page display length
-			Integer pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
-
-			if (null != request.getParameter("iDisplayStart")) {
+			if (request.getParameter("iDisplayLength") != null) {
+				pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
+			}
+			if (null != request.getParameter("iDisplayStart") && pageDisplayLength > 0) {
 				pageNumber = (Integer.valueOf(request.getParameter("iDisplayStart")) / pageDisplayLength);
 			}
 
@@ -1103,10 +1077,9 @@ public class MpMartDepartmentController {
 					sort = Sort.by(Direction.DESC, sColName);
 				}
 			} else {
-				sort = Sort.by(Direction.DESC, "id");// default sorting
+				sort = Sort.by(Direction.DESC, "id");
 			}
 			Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
-			List<RequirementBean> bean = new ArrayList<>();
 			if (user != null) {
 				ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
 				rowCounts = mpMartService.getSRLMSHGsProdReqListCount(pageable, userProfileBean, requestMap);
@@ -1114,30 +1087,29 @@ public class MpMartDepartmentController {
 					bean = mpMartService.getSRLMSHGsProdReqList(pageable, userProfileBean, requestMap);
 				}
 			}
-			jsonResponse.setiTotalDisplayRecords(rowCounts);
-			jsonResponse.setiTotalRecords(rowCounts);
-			jsonResponse.setAaData(bean);
 		} catch (Exception e) {
-			String errorMsg = e.getMessage();
-			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + errorMsg);
+			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + e.getMessage());
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch product requirements"));
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String responseJson = gson.toJson(jsonResponse);
-		return responseJson;
+		return ResponseEntity.ok(ApiResponse.ok("Product requirements fetched successfully",
+				PageData.of(bean, rowCounts, pageNumber, pageDisplayLength)));
 	}
 
 	/*************** Fetch Pending Ordres Aajivika Mart **************/
 
 	@RequestMapping(value = "/fetchPendingReqListUser", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchPendingReqListUser(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<PageData<RequirementBean>>> fetchPendingReqListUser(HttpServletRequest request)
+			throws Exception {
 		User user = SUPUtil.getUserDetail();
-		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
+		logger.info("User - {}, Role - {} - Fetching pending requirement list", user.getUsername(),
 				user.getAuthorities());
-		SRLMSHGDescriptionListJson jsonResponse = new SRLMSHGDescriptionListJson();
+		int rowCounts = 0;
+		int pageNumber = 0;
+		int pageDisplayLength = 10;
+		List<RequirementBean> bean = new ArrayList<>();
 
 		try {
-
 			String searchBoxVal = request.getParameter("searchBoxVal");
 			String isStitchingUniform = request.getParameter("isStitchingUniform");
 			String isApproved = request.getParameter("isApproved");
@@ -1145,7 +1117,6 @@ public class MpMartDepartmentController {
 			String localbody = request.getParameter("localbody");
 			String block = request.getParameter("block");
 			String status = request.getParameter("status");
-			int rowCounts = 0;
 
 			Map<String, String> requestMap = new LinkedHashMap<String, String>();
 			requestMap.put("searchBoxVal", searchBoxVal);
@@ -1160,13 +1131,10 @@ public class MpMartDepartmentController {
 			String sSortDir = request.getParameter("sSortDir_0");
 			String sColName = request.getParameter("mDataProp_" + sSortCol);
 
-			// Fetch the page number from client
-			Integer pageNumber = 0;
-
-			// Fetch Page display length
-			Integer pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
-
-			if (null != request.getParameter("iDisplayStart")) {
+			if (request.getParameter("iDisplayLength") != null) {
+				pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
+			}
+			if (null != request.getParameter("iDisplayStart") && pageDisplayLength > 0) {
 				pageNumber = (Integer.valueOf(request.getParameter("iDisplayStart")) / pageDisplayLength);
 			}
 
@@ -1178,10 +1146,9 @@ public class MpMartDepartmentController {
 					sort = Sort.by(Direction.DESC, sColName);
 				}
 			} else {
-				sort = Sort.by(Direction.DESC, "id");// default sorting
+				sort = Sort.by(Direction.DESC, "id");
 			}
 			Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
-			List<RequirementBean> bean = new ArrayList<>();
 			if (user != null) {
 				ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
 				rowCounts = mpMartService.getSRLMSHGsPendingReqListCount(pageable, userProfileBean, requestMap);
@@ -1189,21 +1156,16 @@ public class MpMartDepartmentController {
 					bean = mpMartService.getSRLMSHGsPendingReqList(pageable, userProfileBean, requestMap);
 				}
 			}
-			jsonResponse.setiTotalDisplayRecords(rowCounts);
-			jsonResponse.setiTotalRecords(rowCounts);
-			jsonResponse.setAaData(bean);
 		} catch (Exception e) {
-			String errorMsg = e.getMessage();
-			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + errorMsg);
+			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + e.getMessage());
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch pending requirements"));
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String responseJson = gson.toJson(jsonResponse);
-		return responseJson;
+		return ResponseEntity.ok(ApiResponse.ok("Pending requirements fetched successfully",
+				PageData.of(bean, rowCounts, pageNumber, pageDisplayLength)));
 	}
 
 	@RequestMapping(value = "/addMemberActivity", method = RequestMethod.POST)
-
-	public ResponseObject addMemberActivity(ShgSrlmMemberActivityBean memberActivityBean,
+	public ResponseEntity<ApiResponse<Object>> addMemberActivity(ShgSrlmMemberActivityBean memberActivityBean,
 			HttpServletRequest httpServletRequest) throws Exception {
 
 		logger.info("Inside  submitProductMapping method");
@@ -1216,14 +1178,14 @@ public class MpMartDepartmentController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				return response;
+				return envelopeMutation(response);
 			}
 			response.setSuccessMessage("Activity Added Successfully.");
 		} catch (Exception e) {
 			response.setErrorMessage(e.getMessage());
 		}
 
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/viewMemberActivity/{id}/{memberName}", method = RequestMethod.GET)
@@ -1239,49 +1201,51 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "viewMemberAllActivity/{memberCode}", method = RequestMethod.GET)
-	public List<ShgSrlmMemberActivityBean> viewMemberAllActivity(@PathVariable String memberCode,
-			HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<ShgSrlmMemberActivityBean>>> viewMemberAllActivity(
+			@PathVariable String memberCode, HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
-		// String memcode = SUPUtil.decryptParam(memberCode);
-		List<ShgSrlmMemberActivityBean> bean = null;
+		List<ShgSrlmMemberActivityBean> bean = List.of();
 
 		try {
 			if (user != null) {
-
-				bean = productMasterService.getViewMemberActivity(memberCode);
-
-//
+				List<ShgSrlmMemberActivityBean> loaded = productMasterService.getViewMemberActivity(memberCode);
+				bean = loaded != null ? loaded : List.of();
 			}
 		} catch (Exception e) {
-			// TODO: handle exception
+			logger.error("viewMemberAllActivity failed", e);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch member activities"));
 		}
-		return bean;
+		return ResponseEntity.ok(ApiResponse.ok("Member activities fetched successfully", bean));
 	}
 
 	@GetMapping(value = "fetchActivityCategories")
-	public List<ActivityCategoryBean> fetchActivityCategories(HttpServletRequest request) {
-		// logger.info("Request received for state query");
-		return commonService.fetchActivityCategories();
+	public ResponseEntity<ApiResponse<List<ActivityCategoryBean>>> fetchActivityCategories(HttpServletRequest request) {
+		List<ActivityCategoryBean> list = commonService.fetchActivityCategories();
+		return ResponseEntity.ok(ApiResponse.ok("Activity categories fetched successfully",
+				list != null ? list : List.of()));
 	}
 
 	@RequestMapping(value = "fetchActivitySubCategories/{categoryId}", method = RequestMethod.GET)
 	@ResponseBody
-	public List<ActivitySubCategorybean> fetchActivitySubCategories(@PathVariable Long categoryId,
-			HttpServletRequest request) {
-		return commonService.fetchSubCategoryByCategory(categoryId);
+	public ResponseEntity<ApiResponse<List<ActivitySubCategorybean>>> fetchActivitySubCategories(
+			@PathVariable Long categoryId, HttpServletRequest request) {
+		List<ActivitySubCategorybean> list = commonService.fetchSubCategoryByCategory(categoryId);
+		return ResponseEntity.ok(ApiResponse.ok("Activity subcategories fetched successfully",
+				list != null ? list : List.of()));
 	}
 
 	@RequestMapping(value = "fetchActivityBySubCategories/{subCategoryId}", method = RequestMethod.GET)
 	@ResponseBody
-	public List<ActivityListBean> fetchActivityBySubCategories(@PathVariable Long subCategoryId,
-			HttpServletRequest request) {
-		return commonService.fetchActivityBySubCategory(subCategoryId);
+	public ResponseEntity<ApiResponse<List<ActivityListBean>>> fetchActivityBySubCategories(
+			@PathVariable Long subCategoryId, HttpServletRequest request) {
+		List<ActivityListBean> list = commonService.fetchActivityBySubCategory(subCategoryId);
+		return ResponseEntity.ok(ApiResponse.ok("Activities fetched successfully", list != null ? list : List.of()));
 	}
 
 	@RequestMapping(value = "/deleteUser", method = RequestMethod.GET)
 	@ResponseBody
-	public ResponseObject deleteUser(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> deleteUser(HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Deleting User", user.getUsername(), user.getAuthorities());
@@ -1298,16 +1262,14 @@ public class MpMartDepartmentController {
 			response.setSuccessMessage("User deleted successfully!");
 			logger.info("User - {}, Role - {} - User deleted successfully!", user.getUsername(), user.getAuthorities());
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/addPreviousIncome", method = RequestMethod.POST)
-
-	public ResponseObject addPreviousIncome(SrlmSHGMemberBean bean, HttpServletRequest httpServletRequest)
-			throws Exception {
+	public ResponseEntity<ApiResponse<Object>> addPreviousIncome(SrlmSHGMemberBean bean,
+			HttpServletRequest httpServletRequest) throws Exception {
 
 		logger.info("Inside  submitProductMapping method");
-		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 
@@ -1316,14 +1278,14 @@ public class MpMartDepartmentController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				return response;
+				return envelopeMutation(response);
 			}
 			response.setSuccessMessage("Income Added Successfully.");
 		} catch (Exception e) {
 			response.setErrorMessage(e.getMessage());
 		}
 
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/manageCategory", method = RequestMethod.GET)
@@ -1334,7 +1296,7 @@ public class MpMartDepartmentController {
 	}
 
 	@GetMapping(value = "/fetchcategoryList", produces = "application/json;charset=UTF-8")
-	public String fetchUserList(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<PageData<Object>>> fetchUserList(HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
@@ -1359,7 +1321,7 @@ public class MpMartDepartmentController {
 		}
 		Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
 		ListBean listBean = categoryService.getAllCategories(pageable, searchBoxVal, parentId);
-		return new Gson().toJson(listBean);
+		return envelopeListBean(listBean, "Categories fetched successfully", pageNumber, pageDisplayLength);
 	}
 
 	@RequestMapping(value = "/addCategory", method = RequestMethod.GET)
@@ -1370,13 +1332,18 @@ public class MpMartDepartmentController {
 	}
 
 	@GetMapping(value = "fetchParentCategories")
-	public List<CategoryBean> fetchParentCategories(HttpServletRequest request) {
-		return categoryService.fetchParentCategories();
+	public ResponseEntity<ApiResponse<List<CategoryBean>>> fetchParentCategories(HttpServletRequest request) {
+		List<CategoryBean> list = categoryService.fetchParentCategories();
+		return ResponseEntity.ok(ApiResponse.ok("Parent categories fetched successfully",
+				list != null ? list : List.of()));
 	}
 
 	@GetMapping(value = "fetchParentActivityCategories")
-	public List<ActivityCategoryBean> fetchParentActivityCategories(HttpServletRequest request) {
-		return categoryService.fetchParentActivityCategories();
+	public ResponseEntity<ApiResponse<List<ActivityCategoryBean>>> fetchParentActivityCategories(
+			HttpServletRequest request) {
+		List<ActivityCategoryBean> list = categoryService.fetchParentActivityCategories();
+		return ResponseEntity.ok(ApiResponse.ok("Parent activity categories fetched successfully",
+				list != null ? list : List.of()));
 	}
 
 	@RequestMapping(value = "/editCategoryForm/{id}", method = RequestMethod.GET)
@@ -1388,21 +1355,21 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "/saveCategory", method = RequestMethod.POST)
-	public ResponseObject saveCategory(CategoryBean assetBean, HttpServletRequest request) throws Exception {
-		User user = SUPUtil.getUserDetail();
-		ResponseObject response = null;
-		response = categoryService.addCategory(request, assetBean);
+	public ResponseEntity<ApiResponse<Object>> saveCategory(CategoryBean assetBean, HttpServletRequest request)
+			throws Exception {
+		ResponseObject response = categoryService.addCategory(request, assetBean);
 		if (response != null) {
 			response.setSuccessMessage("Category saved successfully!");
 		} else {
 			response = new ResponseObject();
-			response.setSuccessMessage("Error in save category!");
+			response.setErrorMessage("Error in save category!");
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "fetchCategory/{id}", method = RequestMethod.GET)
-	public CategoryBean fetchCategory(@PathVariable String id, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<CategoryBean>> fetchCategory(@PathVariable String id,
+			HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		String categoryId = SUPUtil.decryptParam(id);
@@ -1410,21 +1377,22 @@ public class MpMartDepartmentController {
 
 		try {
 			if (user != null) {
-
 				bean = categoryService.getCategory(categoryId);
-//
 			}
 		} catch (Exception e) {
-			// TODO: handle exception
+			logger.error("fetchCategory failed", e);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch category"));
 		}
-		return bean;
+		if (bean == null) {
+			return ResponseEntity.ok(ApiResponse.fail("Category not found"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("Category fetched successfully", bean));
 	}
 
 	@RequestMapping(value = "/editCategory", method = RequestMethod.POST)
-	public ResponseObject editCategory(CategoryBean assetBean, HttpServletRequest request) throws Exception {
-		User user = SUPUtil.getUserDetail();
-		ResponseObject response = null;
-		response = categoryService.editCategory(request, assetBean);
+	public ResponseEntity<ApiResponse<Object>> editCategory(CategoryBean assetBean, HttpServletRequest request)
+			throws Exception {
+		ResponseObject response = categoryService.editCategory(request, assetBean);
 		if (response == null) {
 			response = new ResponseObject();
 			response.setErrorMessage("Error in save category!");
@@ -1433,7 +1401,7 @@ public class MpMartDepartmentController {
 				response.setSuccessMessage("Category saved successfully!");
 			}
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/manageProduct", method = RequestMethod.GET)
@@ -1444,7 +1412,7 @@ public class MpMartDepartmentController {
 	}
 
 	@GetMapping(value = "/fetchProductListShow", produces = "application/json;charset=UTF-8")
-	public String fetchProductListShow(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<PageData<Object>>> fetchProductListShow(HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
@@ -1469,7 +1437,7 @@ public class MpMartDepartmentController {
 		}
 		Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
 		ListBean listBean = productMasterService.getAllProducts(pageable, searchBoxVal, status);
-		return new Gson().toJson(listBean);
+		return envelopeListBean(listBean, "Products fetched successfully", pageNumber, pageDisplayLength);
 	}
 
 	@RequestMapping(value = "/addProduct", method = RequestMethod.GET)
@@ -1480,18 +1448,16 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "/saveProduct", method = RequestMethod.POST)
-	public ResponseObject saveProduct(@RequestBody ProductMasterBean prodBean, HttpServletRequest request)
-			throws Exception {
-		User user = SUPUtil.getUserDetail();
-		ResponseObject response = null;
-		response = productMasterService.addProduct(request, prodBean);
+	public ResponseEntity<ApiResponse<Object>> saveProduct(@RequestBody ProductMasterBean prodBean,
+			HttpServletRequest request) throws Exception {
+		ResponseObject response = productMasterService.addProduct(request, prodBean);
 		if (response != null) {
 			response.setSuccessMessage("Product saved successfully!");
 		} else {
 			response = new ResponseObject();
-			response.setSuccessMessage("Error in save Product!");
+			response.setErrorMessage("Error in save Product!");
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/editProductForm/{id}", method = RequestMethod.GET)
@@ -1503,7 +1469,8 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "fetchProduct/{id}", method = RequestMethod.GET)
-	public ProductMasterBean fetchProduct(@PathVariable String id, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<ProductMasterBean>> fetchProduct(@PathVariable String id,
+			HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		String productId = SUPUtil.decryptParam(id);
@@ -1511,22 +1478,22 @@ public class MpMartDepartmentController {
 
 		try {
 			if (user != null) {
-
 				bean = productMasterService.getProduct(productId);
-//
 			}
 		} catch (Exception e) {
-			// TODO: handle exception
+			logger.error("fetchProduct failed", e);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch product"));
 		}
-		return bean;
+		if (bean == null) {
+			return ResponseEntity.ok(ApiResponse.fail("Product not found"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("Product fetched successfully", bean));
 	}
 
 	@RequestMapping(value = "/editProduct", method = RequestMethod.POST)
-	public ResponseObject editProduct(@RequestBody ProductMasterBean productBean, HttpServletRequest request)
-			throws Exception {
-		User user = SUPUtil.getUserDetail();
-		ResponseObject response = null;
-		response = productMasterService.editProduct(request, productBean);
+	public ResponseEntity<ApiResponse<Object>> editProduct(@RequestBody ProductMasterBean productBean,
+			HttpServletRequest request) throws Exception {
+		ResponseObject response = productMasterService.editProduct(request, productBean);
 		if (response == null) {
 			response = new ResponseObject();
 			response.setErrorMessage("Error in save product!");
@@ -1535,7 +1502,7 @@ public class MpMartDepartmentController {
 				response.setSuccessMessage("Product saved successfully!");
 			}
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/editProductMappingDetails/{id}", method = RequestMethod.GET)
@@ -1561,7 +1528,8 @@ public class MpMartDepartmentController {
 	 * (Exception e) { // TODO: handle exception } return bean; }
 	 */
 	@RequestMapping(value = "fetchProductMappingListForEdit/{id}", method = RequestMethod.GET)
-	public ProductMappingBean fetchProductMappingList(@PathVariable String id, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<ProductMappingBean>> fetchProductMappingList(@PathVariable String id,
+			HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		String productId = SUPUtil.decryptParam(id);
 		ProductMappingBean bean = null;
@@ -1571,16 +1539,18 @@ public class MpMartDepartmentController {
 			}
 		} catch (Exception e) {
 		}
-		return bean;
+		if (bean == null) {
+			return ResponseEntity.ok(ApiResponse.fail("Product mapping not found"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("Product mapping fetched successfully", bean));
 	}
 
 	@RequestMapping(value = "/submitEditProductMapping", method = RequestMethod.POST, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public ResponseObject submitEditProductMapping(ProductMappingBean productMappingBean,
+	public ResponseEntity<ApiResponse<Object>> submitEditProductMapping(ProductMappingBean productMappingBean,
 			HttpServletRequest httpServletRequest) throws Exception {
 
 		System.out.println("Inside  submitProductMapping method");
 		logger.info("Inside  submitProductMapping method");
-		User user = SUPUtil.getUserDetail();
 		ResponseObject response = new ResponseObject();
 		try {
 
@@ -1589,18 +1559,43 @@ public class MpMartDepartmentController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				return response;
+				return envelopeMutation(response);
 			}
 			response.setSuccessMessage("Product Edited  Successfully.");
 		} catch (Exception e) {
 			response.setErrorMessage(e.getMessage());
 		}
 
-		return response;
+		return envelopeMutation(response);
+	}
+
+	/** JSON edit used by district/block SHG product mapping approval modal */
+	@PostMapping("/updateSRLMSHGsProduct/{id}")
+	@ResponseBody
+	public ResponseEntity<ApiResponse<Object>> updateSRLMSHGsProduct(@PathVariable Long id,
+			@RequestBody ProductMappingBean productMappingBean) {
+		ResponseObject response = new ResponseObject();
+		try {
+			if (productMappingBean == null) {
+				productMappingBean = new ProductMappingBean();
+			}
+			productMappingBean.setId(id);
+			String errorMsg = productMasterService.submitEditSHGProductMapping(productMappingBean);
+			if (errorMsg != null) {
+				logger.error(errorMsg);
+				response.setErrorMessage(errorMsg);
+				return envelopeMutation(response);
+			}
+			response.setSuccessMessage("Product Edited Successfully.");
+		} catch (Exception e) {
+			response.setErrorMessage(e.getMessage());
+		}
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "initListProductMapEdit", method = RequestMethod.GET)
-	public ProductMappingBean initListProductMapEdit(HttpServletRequest request) {
+	@ResponseBody
+	public ResponseEntity<ApiResponse<ProductMappingBean>> initListProductMapEdit(HttpServletRequest request) {
 
 		ProductMappingBean bean = new ProductMappingBean();
 		List<ProductSupplierAttribute> personDetailsList = new ArrayList<ProductSupplierAttribute>();
@@ -1613,7 +1608,7 @@ public class MpMartDepartmentController {
 		personDetailsList.add(ptRegPrsnDtlbean);
 		bean.setProductSupplierAttributeEdit(personDetailsList);
 
-		return bean;
+		return ResponseEntity.ok(ApiResponse.ok("Product mapping edit init", bean));
 	}
 
 	@RequestMapping(value = "/buyersList", method = RequestMethod.GET)
@@ -1624,20 +1619,16 @@ public class MpMartDepartmentController {
 	}
 
 	@GetMapping("/fetchBuyersList")
-	@ResponseBody // to return json object
-	public Map<String, Object> getAllCustomer(@RequestParam(defaultValue = "") String searchBoxVal, // for searching
+	@ResponseBody
+	public ResponseEntity<ApiResponse<PageData<Customer>>> getAllCustomer(
+			@RequestParam(defaultValue = "") String searchBoxVal,
 			@RequestParam(defaultValue = "0") int iDisplayStart,
 			@RequestParam(defaultValue = "10") int iDisplayLength) {
 
 		Page<Customer> customers = customerService.getCustomers(searchBoxVal, iDisplayStart, iDisplayLength);
-
-
-		Map<String, Object> response = new HashMap<>();
-		response.put("data", customers.getContent());
-		response.put("totalRecords", customers.getTotalElements());
-		response.put("recordsFiltered", customers.getTotalElements());
-
-		return response;
+		int page = iDisplayLength > 0 ? iDisplayStart / iDisplayLength : 0;
+		return ResponseEntity.ok(ApiResponse.ok("Buyers fetched successfully",
+				PageData.of(customers.getContent(), customers.getTotalElements(), page, iDisplayLength)));
 	}
 
 //	@RequestMapping(value = "/fetchBuyersList", method = RequestMethod.GET)
@@ -1719,7 +1710,7 @@ public class MpMartDepartmentController {
 	}
 
 	@GetMapping(value = "/fetchActivityCategoryList", produces = "application/json;charset=UTF-8")
-	public String fetchActivityCategoryList(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<PageData<Object>>> fetchActivityCategoryList(HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
@@ -1745,7 +1736,7 @@ public class MpMartDepartmentController {
 		}
 		Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
 		ListBean listBean = categoryService.getAllActivityCategories(pageable, searchBoxVal, status, 0L);
-		return new Gson().toJson(listBean);
+		return envelopeListBean(listBean, "Activity categories fetched successfully", pageNumber, pageDisplayLength);
 	}
 
 	@RequestMapping(value = "/addActivityCategory", method = RequestMethod.GET)
@@ -1756,18 +1747,16 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "/saveActivityCategory", method = RequestMethod.POST)
-	public ResponseObject saveActivityCategory(ActivityCategoryBean assetBean, HttpServletRequest request)
-			throws Exception {
-		User user = SUPUtil.getUserDetail();
-		ResponseObject response = null;
-		response = categoryService.addActivityCategory(request, assetBean);
+	public ResponseEntity<ApiResponse<Object>> saveActivityCategory(ActivityCategoryBean assetBean,
+			HttpServletRequest request) throws Exception {
+		ResponseObject response = categoryService.addActivityCategory(request, assetBean);
 		if (response != null) {
 			response.setSuccessMessage("Category saved successfully!");
 		} else {
 			response = new ResponseObject();
-			response.setSuccessMessage("Error in save category!");
+			response.setErrorMessage("Error in save category!");
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/editActivityCategoryForm/{id}", method = RequestMethod.GET)
@@ -1779,7 +1768,8 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "fetchActivityCategory/{id}", method = RequestMethod.GET)
-	public ActivityCategoryBean fetchActivityCategory(@PathVariable String id, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<ActivityCategoryBean>> fetchActivityCategory(@PathVariable String id,
+			HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		String categoryId = SUPUtil.decryptParam(id);
@@ -1787,14 +1777,16 @@ public class MpMartDepartmentController {
 
 		try {
 			if (user != null) {
-
 				bean = categoryService.getActivityCategory(categoryId);
-//
 			}
 		} catch (Exception e) {
-			// TODO: handle exception
+			logger.error("fetchActivityCategory failed", e);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch activity category"));
 		}
-		return bean;
+		if (bean == null) {
+			return ResponseEntity.ok(ApiResponse.fail("Activity category not found"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("Activity category fetched successfully", bean));
 	}
 
 	@RequestMapping(value = "/manageActivity", method = RequestMethod.GET)
@@ -1805,7 +1797,7 @@ public class MpMartDepartmentController {
 	}
 
 	@GetMapping(value = "/fetchActivityListShow", produces = "application/json;charset=UTF-8")
-	public String fetchActivityListShow(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<PageData<Object>>> fetchActivityListShow(HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		String searchBoxVal = request.getParameter("searchBoxVal");
 		String status = request.getParameter("status");
@@ -1830,7 +1822,7 @@ public class MpMartDepartmentController {
 		}
 		Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
 		ListBean listBean = mpMartService.getAllActivities(pageable, searchBoxVal, status);
-		return new Gson().toJson(listBean);
+		return envelopeListBean(listBean, "Activities fetched successfully", pageNumber, pageDisplayLength);
 	}
 
 	@RequestMapping(value = "/addActivity", method = RequestMethod.GET)
@@ -1841,17 +1833,16 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "/saveActivity", method = RequestMethod.POST)
-	public ResponseObject saveActivity(ActivityListBean prodBean, HttpServletRequest request) throws Exception {
-		User user = SUPUtil.getUserDetail();
-		ResponseObject response = null;
-		response = mpMartService.addActivity(request, prodBean);
+	public ResponseEntity<ApiResponse<Object>> saveActivity(ActivityListBean prodBean, HttpServletRequest request)
+			throws Exception {
+		ResponseObject response = mpMartService.addActivity(request, prodBean);
 		if (response != null) {
 			response.setSuccessMessage("Activity saved successfully!");
 		} else {
 			response = new ResponseObject();
-			response.setSuccessMessage("Error in saving Activity!");
+			response.setErrorMessage("Error in saving Activity!");
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/editActivityForm/{id}", method = RequestMethod.GET)
@@ -1863,35 +1854,34 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "fetchActivity/{id}", method = RequestMethod.GET)
-	public ActivityListBean fetchActivity(@PathVariable String id, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<ActivityListBean>> fetchActivity(@PathVariable String id,
+			HttpServletRequest request) {
 
-		User user = SUPUtil.getUserDetail();
 		String productId = SUPUtil.decryptParam(id);
 		ActivityListBean bean = null;
 		try {
-			// if (user != null) {
-//FIXME Check why user is null
-
 			bean = mpMartService.getActivity(productId);
-			// }
 		} catch (Exception e) {
-			// TODO: handle exception
+			logger.error("fetchActivity failed", e);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch activity"));
 		}
-		return bean;
+		if (bean == null) {
+			return ResponseEntity.ok(ApiResponse.fail("Activity not found"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("Activity fetched successfully", bean));
 	}
 
 	@RequestMapping(value = "/editActivity", method = RequestMethod.POST)
-	public ResponseObject editActivity(ActivityListBean productBean, HttpServletRequest request) throws Exception {
-		User user = SUPUtil.getUserDetail();
-		ResponseObject response = null;
-		response = mpMartService.editActivity(request, productBean);
+	public ResponseEntity<ApiResponse<Object>> editActivity(ActivityListBean productBean, HttpServletRequest request)
+			throws Exception {
+		ResponseObject response = mpMartService.editActivity(request, productBean);
 		if (response != null) {
-			response.setSuccessMessage("Category saved successfully!");
+			response.setSuccessMessage("Activity updated successfully!");
 		} else {
 			response = new ResponseObject();
-			response.setSuccessMessage("Error in save category!");
+			response.setErrorMessage("Error in updating activity!");
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
 	@RequestMapping(value = "/addNewActivity/{id}", method = RequestMethod.GET)
@@ -1903,7 +1893,9 @@ public class MpMartDepartmentController {
 	}
 
 	@RequestMapping(value = "fetchActivityData/{id}", method = RequestMethod.GET)
-	public ProductSHGMemberMappingBean fetchActivityData(@PathVariable String id, HttpServletRequest request) {
+	@ResponseBody
+	public ResponseEntity<ApiResponse<ProductSHGMemberMappingBean>> fetchActivityData(@PathVariable String id,
+			HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		// String productId = SUPUtil.decryptParam(id);
@@ -1921,19 +1913,18 @@ public class MpMartDepartmentController {
 		} catch (Exception e) {
 			// TODO: handle exception
 		}
-		return bean;
+		return ResponseEntity.ok(ApiResponse.ok("Activity data fetched successfully", bean));
 	}
 
 	@RequestMapping(value = "/fetchMemberActivityList", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchMemberActivityList(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<PageData<ShgSrlmMemberActivityBean>>> fetchMemberActivityList(
+			HttpServletRequest request) throws Exception {
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
-		MemberActivityListJson jsonResponse = new MemberActivityListJson();
 
 		try {
-
 			String searchBoxVal = request.getParameter("searchBoxVal");
 			String isStitchingUniform = request.getParameter("isStitchingUniform");
 			String isApproved = request.getParameter("isApproved");
@@ -1954,10 +1945,7 @@ public class MpMartDepartmentController {
 			String sSortDir = request.getParameter("sSortDir_0");
 			String sColName = request.getParameter("mDataProp_" + sSortCol);
 
-			// Fetch the page number from client
 			Integer pageNumber = 0;
-
-			// Fetch Page display length
 			Integer pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
 
 			if (null != request.getParameter("iDisplayStart")) {
@@ -1972,7 +1960,7 @@ public class MpMartDepartmentController {
 					sort = Sort.by(Direction.DESC, sColName);
 				}
 			} else {
-				sort = Sort.by(Direction.DESC, "id");// default sorting
+				sort = Sort.by(Direction.DESC, "id");
 			}
 			Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
 			List<ShgSrlmMemberActivityBean> bean = new ArrayList<>();
@@ -1983,21 +1971,37 @@ public class MpMartDepartmentController {
 					bean = mpMartService.getSrlmMemberActivityList(pageable, userProfileBean, requestMap);
 				}
 			}
-			jsonResponse.setiTotalDisplayRecords(rowCounts);
-			jsonResponse.setiTotalRecords(rowCounts);
-			jsonResponse.setAaData(bean);
+			return ResponseEntity.ok(ApiResponse.ok("Member activities fetched successfully",
+					PageData.of(bean, rowCounts, pageNumber, pageDisplayLength)));
 		} catch (Exception e) {
 			String errorMsg = e.getMessage();
 			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + errorMsg);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch member activities"));
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String responseJson = gson.toJson(jsonResponse);
-		return responseJson;
+	}
+
+	private static ResponseEntity<ApiResponse<PageData<Object>>> envelopeListBean(ListBean listBean, String message,
+			int page, int size) {
+		if (listBean == null) {
+			return ResponseEntity.ok(ApiResponse.ok(message, PageData.of(List.of(), 0, page, size)));
+		}
+		@SuppressWarnings("unchecked")
+		List<Object> rows = listBean.getAaData() != null ? (List<Object>) listBean.getAaData() : List.of();
+		long total = listBean.getiTotalDisplayRecords() > 0 ? listBean.getiTotalDisplayRecords()
+				: listBean.getiTotalRecords();
+		return ResponseEntity.ok(ApiResponse.ok(message, PageData.of(rows, total, page, size)));
+	}
+
+	private static ResponseEntity<ApiResponse<Object>> envelopeMutation(ResponseObject response) {
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	@GetMapping(value = "fetchRequirementStatus")
-	public List<RequirementStatusBean> fetchRequirementStatus(HttpServletRequest request) {
-		return categoryService.fetchRequirementStatus();
+	public ResponseEntity<ApiResponse<List<RequirementStatusBean>>> fetchRequirementStatus(
+			HttpServletRequest request) {
+		List<RequirementStatusBean> list = categoryService.fetchRequirementStatus();
+		return ResponseEntity.ok(ApiResponse.ok("Requirement statuses fetched successfully",
+				list != null ? list : List.of()));
 	}
 
 	@RequestMapping(value = "/MpMartMis1", method = RequestMethod.GET)
@@ -2011,12 +2015,15 @@ public class MpMartDepartmentController {
 
 	@RequestMapping(value = "/fetchMpMartMis1", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchMpMartMis1(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<PageData<Map<String, String>>>> fetchMpMartMis1(HttpServletRequest request)
+			throws Exception {
 
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching Fetch Payment File Detail ", user.getUsername(),
 				user.getAuthorities());
 		ResponseDataTableJson json = new ResponseDataTableJson();
+		Integer pageNumber = 0;
+		Integer pageDisplayLength = 10;
 
 		try {
 			String searchBoxVal = request.getParameter("searchBoxVal");
@@ -2040,11 +2047,7 @@ public class MpMartDepartmentController {
 			String sSortDir = request.getParameter("sSortDir_0");
 			String sColName = request.getParameter("mDataProp_" + sSortCol);
 
-			// Fetch the page number from client
-			Integer pageNumber = 0;
-
-			// Fetch Page display length
-			Integer pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
+			pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
 
 			if (null != request.getParameter("iDisplayStart")) {
 				pageNumber = (Integer.valueOf(request.getParameter("iDisplayStart")) / pageDisplayLength);
@@ -2071,39 +2074,57 @@ public class MpMartDepartmentController {
 			String errorMsg = e.getMessage();
 			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + errorMsg);
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
+		List<Map<String, String>> rows = json.getAaData() != null ? json.getAaData() : List.of();
+		long total = json.getiTotalDisplayRecords() > 0 ? json.getiTotalDisplayRecords() : json.getiTotalRecords();
+		return ResponseEntity.ok(ApiResponse.ok("MIS data fetched successfully",
+				PageData.of(rows, total, pageNumber, pageDisplayLength)));
 	}
 
 	// update ActivityCategory
 
 	@RequestMapping(value = "/updateActivityCategory", method = RequestMethod.POST)
-	public ResponseObject updateActivityCategory(ActivityCategoryBean assetBean, HttpServletRequest request)
-			throws Exception {
-		User user = SUPUtil.getUserDetail();
-		ResponseObject response = null;
-		response = categoryService.updateActivityCategory(request, assetBean);
+	public ResponseEntity<ApiResponse<Object>> updateActivityCategory(ActivityCategoryBean assetBean,
+			HttpServletRequest request) throws Exception {
+		ResponseObject response = categoryService.updateActivityCategory(request, assetBean);
 		if (response != null) {
 			response.setSuccessMessage("Category Updated successfully!");
 		} else {
 			response = new ResponseObject();
-			response.setSuccessMessage("Error in update category!");
+			response.setErrorMessage("Error in update category!");
 		}
-		return response;
+		return envelopeMutation(response);
 	}
 
-	// PinCode API
-	
-	 @GetMapping("/pincode/{pin}")
-	    public PincodeLookupResponse lookup(@PathVariable("pin") Long pin) {
-	        return pincodeDbLookupService.fetchPinCode(pin);
-	    }
-	 
-	 @GetMapping("/wheelsPincode/{pin}")
-	 public PincodeLookupResponse lookupForWheels(@PathVariable("pin") Long pin) {
-	     return pincodeDbLookupService.fetchPinCodeForWheels(pin);
-	 }
+	// PinCode API — storefront envelope { status:boolean, message, data }
+
+	@GetMapping("/pincode/{pin}")
+	public ResponseEntity<ApiResponse<Map<String, Object>>> lookup(@PathVariable("pin") Long pin) {
+		return toPincodeApiResponse(pincodeDbLookupService.fetchPinCode(pin));
+	}
+
+	@GetMapping("/wheelsPincode/{pin}")
+	public ResponseEntity<ApiResponse<Map<String, Object>>> lookupForWheels(@PathVariable("pin") Long pin) {
+		return toPincodeApiResponse(pincodeDbLookupService.fetchPinCodeForWheels(pin));
+	}
+
+	private static ResponseEntity<ApiResponse<Map<String, Object>>> toPincodeApiResponse(
+			PincodeLookupResponse res) {
+		if (res == null) {
+			return ResponseEntity.ok(ApiResponse.fail("Invalid pincode"));
+		}
+		boolean ok = "Success".equalsIgnoreCase(res.getStatus());
+		if (!ok) {
+			return ResponseEntity.ok(ApiResponse.fail(res.getMessage() != null ? res.getMessage() : "Invalid pincode"));
+		}
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("pincode", res.getPincode());
+		data.put("state", res.getState());
+		data.put("district", res.getDistrict());
+		data.put("city", res.getCity());
+		data.put("districtId", res.getDistrictId());
+		data.put("postOffices", res.getPostOffices());
+		return ResponseEntity.ok(ApiResponse.ok(res.getMessage() != null ? res.getMessage() : "Success", data));
+	}
 	 
 	// ================= SERVICE PROVIDER LIST =================
 
@@ -2112,81 +2133,49 @@ public class MpMartDepartmentController {
 	         method = RequestMethod.GET,
 	         produces = MediaType.APPLICATION_JSON_VALUE)
 	 @ResponseBody
-	 public String fetchServiceProviderList(
+	 public ResponseEntity<ApiResponse<PageData<ServiceProviderDTO>>> fetchServiceProviderList(
 	         HttpServletRequest request) throws Exception {
 
 	     User user = SUPUtil.getUserDetail();
 	     ProfileBean userProfileBean =
 	    	        commonService.getLoggedInUserDetails(user, request);
-	     
-	     ServiceProviderListJson jsonResponse =
-	             new ServiceProviderListJson();
 
 	     try {
-
-	         String searchBoxVal =
-	                 request.getParameter("searchBoxVal");
-
-	         // ================= PAGINATION =================
+	         String searchBoxVal = request.getParameter("searchBoxVal");
 
 	         Integer pageNumber = 0;
-
 	         Integer pageDisplayLength =
-	                 Integer.valueOf(
-	                         request.getParameter("iDisplayLength"));
+	                 Integer.valueOf(request.getParameter("iDisplayLength"));
 
 	         if (request.getParameter("iDisplayStart") != null) {
-
-	             pageNumber =
-	                     Integer.valueOf(
-	                             request.getParameter("iDisplayStart"))
-	                             / pageDisplayLength;
+	             pageNumber = Integer.valueOf(request.getParameter("iDisplayStart")) / pageDisplayLength;
 	         }
 
-	         Pageable pageable =
-	                 PageRequest.of(pageNumber, pageDisplayLength);
-
-	         List<ServiceProviderDTO> list =
-	                 new ArrayList<>();
-
-	         int rowCount = 0;
-
-	         rowCount = mpMartService.getServiceProviderCount(
-	        	        searchBoxVal,
-	        	        userProfileBean);
-
-	        	if (rowCount > 0) {
-
-	        	    list = mpMartService.getServiceProviderList(
-	        	            pageable,
-	        	            searchBoxVal,
-	        	            userProfileBean);
+	         Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength);
+	         List<ServiceProviderDTO> list = new ArrayList<>();
+	         int rowCount = mpMartService.getServiceProviderCount(searchBoxVal, userProfileBean);
+	         if (rowCount > 0) {
+	        	    list = mpMartService.getServiceProviderList(pageable, searchBoxVal, userProfileBean);
 	        	}
 
-	         jsonResponse.setiTotalRecords(rowCount);
-
-	         jsonResponse.setiTotalDisplayRecords(rowCount);
-
-	         jsonResponse.setAaData(list);
-
+	         return ResponseEntity.ok(ApiResponse.ok("Service providers fetched successfully",
+	        		 PageData.of(list, rowCount, pageNumber, pageDisplayLength)));
 	     } catch (Exception e) {
-
 	         e.printStackTrace();
+	         return ResponseEntity.ok(ApiResponse.fail("Failed to fetch service providers"));
 	     }
-
-	     return new Gson().toJson(jsonResponse);
 	 }
 	 @PostMapping("/updateServiceProviderApproval")
-	 public ResponseObject updateServiceProviderApproval(
+	 public ResponseEntity<ApiResponse<Object>> updateServiceProviderApproval(
 	         @RequestBody ApprovalRequestDto req) {
 
-	     return mpMartService.updateServiceProviderApproval(req);
+	     return envelopeMutation(mpMartService.updateServiceProviderApproval(req));
 	 }
 	 
 	 
 	 
 	 @GetMapping("/fetchApprovedServices")
-	 public Map<String, Object> fetchApprovedServices(
+	 public ResponseEntity<ApiResponse<PageData<Object>>> fetchApprovedServices(
 	         @RequestParam(defaultValue = "") String searchBoxVal,
 	         @RequestParam(defaultValue = "0") Integer iDisplayStart,
 	         @RequestParam(defaultValue = "10") Integer iDisplayLength,
@@ -2196,76 +2185,92 @@ public class MpMartDepartmentController {
 		 ProfileBean userProfileBean =
 			        commonService.getLoggedInUserDetails(user, request);
 
-		 return mpMartService.fetchApprovedServices(
+		 Map<String, Object> raw = mpMartService.fetchApprovedServices(
 			        searchBoxVal,
 			        iDisplayStart,
 			        iDisplayLength,
 			        userProfileBean);
+		 @SuppressWarnings("unchecked")
+		 List<Object> rows = raw.get("aaData") instanceof List
+				 ? (List<Object>) raw.get("aaData")
+				 : List.of();
+		 long total = raw.get("iTotalRecords") instanceof Number
+				 ? ((Number) raw.get("iTotalRecords")).longValue()
+				 : rows.size();
+		 return ResponseEntity.ok(ApiResponse.ok("Approved services fetched successfully",
+				 PageData.ofDisplay(rows, total, iDisplayStart, iDisplayLength)));
 	 }
 	 @PostMapping("/updateServiceApproval")
-	 public ResponseEntity<?> updateServiceApproval(
+	 public ResponseEntity<ApiResponse<Object>> updateServiceApproval(
 	         @RequestBody ServiceApprovalRequestDTO request) {
 
 	     try {
-
-	    	 mpMartService
-	                 .updateServiceApproval(request);
-
-	         return ResponseEntity.ok(
-	                 Map.of(
-	                         "status", true,
-	                         "message",
-	                         "Service status updated successfully"));
-
+	    	 mpMartService.updateServiceApproval(request);
+	         return ResponseEntity.ok(ApiResponse.ok("Service status updated successfully", null));
 	     } catch (Exception e) {
-
-	         return ResponseEntity.badRequest().body(
-	                 Map.of(
-	                         "status", false,
-	                         "message", e.getMessage()));
+	         return ResponseEntity.badRequest().body(ApiResponse.fail(e.getMessage()));
 	     }
 	 }
 	 
 	 
 	 // when a district want to start wheels system 
 	 @PostMapping("/districtServiceRequest")
-	 public ResponseEntity<?> requestService(HttpServletRequest request) {
+	 public ResponseEntity<ApiResponse<Object>> requestService(HttpServletRequest request) {
 
 		 User user = SUPUtil.getUserDetail();
 		    logger.info("User - {}, Role - {} - Displaying viewSHG page", user.getUsername(), user.getAuthorities());
-		   // System.out.println("hh user -->"+ user);
 			
 	     ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
-	     		
 
-	     return ResponseEntity.ok(
-	    		 mpMartService.saveDistrictServiceRequest(userProfileBean)
-	     );
+	     return envelopeMutation(mpMartService.saveDistrictServiceRequest(userProfileBean));
 	 }
 	 
 	 
 	 @GetMapping("/districtServiceRequest/myRequest")
-	    public ResponseObject getMyRequest(HttpServletRequest request) {
+	    public ResponseEntity<ApiResponse<Object>> getMyRequest(HttpServletRequest request) {
 
 	        User user = SUPUtil.getUserDetail();
 	        logger.info("User - {} - Fetching active district service request", user.getUsername());
 
 	        ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
 
-	        return mpMartService.getMyRequest(userProfileBean);
+	        return envelopeMutation(mpMartService.getMyRequest(userProfileBean));
 	    }
 	 
 	 //admin
 	 @GetMapping("/districtServiceRequest/list")
-	 public ResponseEntity<DistrictServiceRequestListDto> fetchDistrictServiceRequests(
+	 public ResponseEntity<ApiResponse<PageData<Map<String, Object>>>> fetchDistrictServiceRequests(
 	         HttpServletRequest request) {
 
-	     return mpMartService.fetchDistrictServiceRequests(request);
+	     ResponseEntity<DistrictServiceRequestListDto> raw = mpMartService.fetchDistrictServiceRequests(request);
+	     DistrictServiceRequestListDto dto = raw.getBody();
+	     if (dto == null || !dto.isStatus()) {
+	    	 String msg = dto != null && dto.getMessage() != null ? dto.getMessage() : "Failed to fetch requests";
+	    	 return ResponseEntity.ok(ApiResponse.fail(msg));
+	     }
+	     long total = dto.getiTotalDisplayRecords() != null ? dto.getiTotalDisplayRecords()
+	    		 : (dto.getiTotalRecords() != null ? dto.getiTotalRecords() : 0L);
+	     int start = 0;
+	     int length = 10;
+	     try {
+	    	 if (request.getParameter("iDisplayStart") != null) {
+	    		 start = Integer.parseInt(request.getParameter("iDisplayStart"));
+	    	 }
+	    	 if (request.getParameter("iDisplayLength") != null) {
+	    		 length = Integer.parseInt(request.getParameter("iDisplayLength"));
+	    	 }
+	     } catch (NumberFormatException ignored) {
+	    	 // keep defaults
+	     }
+	     List<Map<String, Object>> rows = dto.getAaData() != null ? dto.getAaData() : List.of();
+	     return ResponseEntity.ok(ApiResponse.ok(
+	    		 dto.getMessage() != null ? dto.getMessage() : "District service requests fetched successfully",
+	    		 PageData.ofDisplay(rows, total, start, length)));
 	 }
 	 
 	 	//admin
 		 @PutMapping("/districtServiceRequest/approve")
-		 public ResponseObject approveRequest(
+		 public ResponseEntity<ApiResponse<Object>> approveRequest(
 		         @RequestParam Long requestId,
 		         HttpServletRequest request) {
 
@@ -2276,8 +2281,8 @@ public class MpMartDepartmentController {
 				
 		     ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
 
-		     return mpMartService
-		             .approveDistrictServiceRequest(requestId, userProfileBean);
+		     return envelopeMutation(
+		             mpMartService.approveDistrictServiceRequest(requestId, userProfileBean));
 		 }
 		 
 }

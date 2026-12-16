@@ -28,25 +28,15 @@ public class CustomerAddressController {
 	@GetMapping("/getCustomerAddresses")
 	public ResponseEntity<ApiResponse<List<CustomerAddressResponseDto>>> getAddresses(
 			@RequestParam Long userId) {
-		try {
-			List<CustomerAddressResponseDto> list = customerAddressService.getAddressesByUserId(userId);
-			return ResponseEntity.ok(new ApiResponse<>(true, "Addresses fetched successfully", list));
-		} catch (Exception e) {
-			return ResponseEntity.badRequest()
-					.body(new ApiResponse<>(false, "Failed to fetch addresses", null));
-		}
+		List<CustomerAddressResponseDto> list = customerAddressService.getAddressesByUserId(userId);
+		return ResponseEntity.ok(ApiResponse.ok("Addresses fetched successfully", list));
 	}
 	
 	@PostMapping("/addCustomerAddress")
 	public ResponseEntity<ApiResponse<CustomerAddressDto>> saveNewAddress(
 			@RequestBody CustomerAddressDto cutoAddress) {
-		try {
-			CustomerAddressDto saved = customerAddressService.saveNewAddress(cutoAddress);
-			return ResponseEntity.ok(new ApiResponse<>(true, "Address added successfully", saved));
-		} catch (Exception e) {
-			return ResponseEntity.badRequest()
-					.body(new ApiResponse<>(false, "Failed to save address", null));
-		}
+		CustomerAddressDto saved = customerAddressService.saveNewAddress(cutoAddress);
+		return ResponseEntity.ok(ApiResponse.ok("Address added successfully", saved));
 	}
 	
 	@PutMapping("/deleteCustomerAddress/{id}")

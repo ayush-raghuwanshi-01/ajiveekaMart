@@ -17,8 +17,10 @@ import com.mapit.sup.bean.ProfileBean;
 import com.mapit.sup.constants.Constants;
 import com.mapit.sup.custom.CommonData;
 import com.mapit.sup.service.CommonService;
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.InventorySummaryReportDTO;
 import com.mapit.sup.trade.dto.OrderSummaryReportDTO;
+import com.mapit.sup.trade.dto.PageData;
 import com.mapit.sup.trade.dto.PaymentCollectionDTO;
 import com.mapit.sup.trade.dto.PaymentDisbursementReportDto;
 import com.mapit.sup.trade.dto.ProductPublishedReportDTO;
@@ -157,7 +159,7 @@ public class MisController {
     }
 
     @GetMapping("/shg")
-    public ResponseEntity<Page<ShgRegistrationReportDTO>> getShgReport(HttpServletRequest request,
+    public ResponseEntity<ApiResponse<PageData<ShgRegistrationReportDTO>>> getShgReport(HttpServletRequest request,
             @RequestParam(required = false) Integer fyId,
             @RequestParam(required = false) String shgName,
             @RequestParam(required = false) Integer districtId,
@@ -170,7 +172,7 @@ public class MisController {
         try {
             Page<ShgRegistrationReportDTO> data = shgRegistrationReportService.getShgReport(fyId, shgName,
                     districtId, blockId, status, pageable, compQuery);
-            return ResponseEntity.ok(data);
+            return ResponseEntity.ok(ApiResponse.ok("SHG report fetched successfully", PageData.from(data)));
         } catch (Exception e) {
             logger.error("Error fetching SHG report", e);
             throw new RuntimeException("Error fetching SHG report", e);
@@ -178,7 +180,8 @@ public class MisController {
     }
 
     @GetMapping("/productPublished")
-    public ResponseEntity<Page<ProductPublishedReportDTO>> getProductPublishedReport(HttpServletRequest request,
+    public ResponseEntity<ApiResponse<PageData<ProductPublishedReportDTO>>> getProductPublishedReport(
+            HttpServletRequest request,
             @RequestParam(required = false) String shgName,
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) String memberType,
@@ -190,11 +193,12 @@ public class MisController {
 
         Page<ProductPublishedReportDTO> data = productPublishedReportService.fetchProductPublishedReport(shgName,
                 status, memberType, fyId, pageable, compQuery);
-        return ResponseEntity.ok(data);
+        return ResponseEntity.ok(ApiResponse.ok("Product published report fetched successfully", PageData.from(data)));
     }
 
     @GetMapping("/inventorySummary")
-    public ResponseEntity<Page<InventorySummaryReportDTO>> getInventorySummaryReport(HttpServletRequest request,
+    public ResponseEntity<ApiResponse<PageData<InventorySummaryReportDTO>>> getInventorySummaryReport(
+            HttpServletRequest request,
             @RequestParam(required = false) String shgName,
             @RequestParam(required = false) String warehouseFilter,
             @RequestParam(required = false) Integer warehouseId,
@@ -207,12 +211,14 @@ public class MisController {
 
         logger.info("MIS inventorySummary compQuery: {} clientWarehouseId={} effective={}", compQuery, warehouseId,
                 effectiveWarehouseId);
-        return ResponseEntity.ok(inventorySummaryReportService.getInventorySummaryReport(shgName, warehouseFilter,
-                effectiveWarehouseId, fyId, pageable, compQuery));
+        Page<InventorySummaryReportDTO> data = inventorySummaryReportService.getInventorySummaryReport(shgName,
+                warehouseFilter, effectiveWarehouseId, fyId, pageable, compQuery);
+        return ResponseEntity.ok(ApiResponse.ok("Inventory summary fetched successfully", PageData.from(data)));
     }
 
     @GetMapping("/orderSummary")
-    public ResponseEntity<Page<OrderSummaryReportDTO>> getOrderSummaryReport(HttpServletRequest request,
+    public ResponseEntity<ApiResponse<PageData<OrderSummaryReportDTO>>> getOrderSummaryReport(
+            HttpServletRequest request,
             @RequestParam(required = false) Integer orderStatus,
             @RequestParam(required = false) Integer orderId,
             @RequestParam(required = false) String search,
@@ -221,12 +227,14 @@ public class MisController {
         String compQuery = buildCompQuery(request, "ordit.warehouse_id");
 
         logger.info("MIS orderSummary compQuery: {}", compQuery);
-        return ResponseEntity.ok(
-                orderSummaryReportService.getOrderSummaryReport(orderStatus, orderId, search, fyId, pageable, compQuery));
+        Page<OrderSummaryReportDTO> data = orderSummaryReportService.getOrderSummaryReport(orderStatus, orderId,
+                search, fyId, pageable, compQuery);
+        return ResponseEntity.ok(ApiResponse.ok("Order summary fetched successfully", PageData.from(data)));
     }
 
     @GetMapping("/paymentCollection")
-    public ResponseEntity<Page<PaymentCollectionDTO>> getPaymentCollectionReport(HttpServletRequest request,
+    public ResponseEntity<ApiResponse<PageData<PaymentCollectionDTO>>> getPaymentCollectionReport(
+            HttpServletRequest request,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String financialYear,
             Pageable pageable) {
@@ -235,12 +243,13 @@ public class MisController {
 
         logger.info("Payment Collection compQuery: {}", compQuery);
 
-        return ResponseEntity.ok(paymentCollectionService.getPaymentCollectionReport(search, financialYear, pageable,
-                compQuery));
+        Page<PaymentCollectionDTO> data = paymentCollectionService.getPaymentCollectionReport(search, financialYear,
+                pageable, compQuery);
+        return ResponseEntity.ok(ApiResponse.ok("Payment collection report fetched successfully", PageData.from(data)));
     }
 
     @GetMapping("/paymentDisbursement")
-    public ResponseEntity<Page<PaymentDisbursementReportDto>> getPaymentDisbursementReport(
+    public ResponseEntity<ApiResponse<PageData<PaymentDisbursementReportDto>>> getPaymentDisbursementReport(
             HttpServletRequest request,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long districtId,
@@ -252,7 +261,9 @@ public class MisController {
 
         logger.info("Payment Disbursement compQuery: {}", compQuery);
 
-        return ResponseEntity.ok(paymentDisbursementService.getPaymentDisbursementReport(search, districtId, blockId,
-                financialYear, pageable, compQuery));
+        Page<PaymentDisbursementReportDto> data = paymentDisbursementService.getPaymentDisbursementReport(search,
+                districtId, blockId, financialYear, pageable, compQuery);
+        return ResponseEntity
+                .ok(ApiResponse.ok("Payment disbursement report fetched successfully", PageData.from(data)));
     }
 }

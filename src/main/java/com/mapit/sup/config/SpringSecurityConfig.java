@@ -28,6 +28,7 @@ import com.mapit.sup.authToken.CustomTokenAuthenticationFilter;
 import com.mapit.sup.filter.JsonUsernamePasswordAuthenticationFilter;
 import com.mapit.sup.handler.JsonAuthenticationFailureHandler;
 import com.mapit.sup.handler.JsonAuthenticationSuccessHandler;
+import com.mapit.sup.handler.RestAccessDeniedHandler;
 import com.mapit.sup.handler.RestAuthenticationEntryPoint;
 
 @Configuration
@@ -46,6 +47,9 @@ public class SpringSecurityConfig {
 	
 	@Autowired
 	private RestAuthenticationEntryPoint restAuthEntryPoint;
+
+	@Autowired
+	private RestAccessDeniedHandler restAccessDeniedHandler;
 
 	@Autowired
 	private CustomTokenAuthenticationFilter customTokenAuthenticationFilter;
@@ -195,7 +199,9 @@ public class SpringSecurityConfig {
 		http
 			.cors(cors -> cors.configurationSource(corsConfigurationSource()))
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-			.exceptionHandling(exception -> exception.authenticationEntryPoint(restAuthEntryPoint))
+			.exceptionHandling(exception -> exception
+					.authenticationEntryPoint(restAuthEntryPoint)
+					.accessDeniedHandler(restAccessDeniedHandler))
 			.authorizeHttpRequests(authz -> authz
 				// Public exceptions must stay ahead of the private rules below.
 				.requestMatchers(

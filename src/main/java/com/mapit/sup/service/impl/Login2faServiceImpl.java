@@ -28,7 +28,7 @@ public class Login2faServiceImpl implements Login2faService {
 
 	private static final Logger logger = LoggerFactory.getLogger(Login2faServiceImpl.class);
 
-	private static final int OTP_EXPIRY_MINUTES = 5;
+	private static final int OTP_EXPIRY_MINUTES = Constants.OTP_EXPIRY_MINUTES;
 	private static final int MAX_ATTEMPTS = 5;
 	private static final int RESEND_COOLDOWN_SECONDS = 30;
 

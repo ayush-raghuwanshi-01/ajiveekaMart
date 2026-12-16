@@ -19,6 +19,7 @@ import com.mapit.sup.bean.ProfileBean;
 import com.mapit.sup.constants.Constants;
 import com.mapit.sup.repository.UserRepository;
 import com.mapit.sup.service.CommonService;
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.CreateSanctionOrderResponse;
 import com.mapit.sup.trade.dto.ShgPaymentDetailsReportDto;
 import com.mapit.sup.trade.repository.WarehouseRepository;
@@ -33,90 +34,98 @@ public class ShgPaymentDetailsController {
 
 	private static final Logger logger = LoggerFactory.getLogger(ShgPaymentDetailsController.class);
 
-	
 	@Autowired
 	private UserRepository userRepository;
-	
+
 	@Autowired
 	private CommonService commonService;
-	
+
 	@Autowired
 	private WarehouseRepository warehouseRepository;
-	
-    private final ShgPaymentDetailsService shgPaymentDetailsService;
 
-    public ShgPaymentDetailsController(ShgPaymentDetailsService shgPaymentDetailsService) {
-        this.shgPaymentDetailsService = shgPaymentDetailsService;
-    }
+	private final ShgPaymentDetailsService shgPaymentDetailsService;
 
-    @GetMapping("/getShgMembersPaymentDetails")
-    public ResponseEntity<?> getShgPaymentDetailsReport( HttpServletRequest request) {
-    	
-    	
-    	  User user = SUPUtil.getUserDetail();
-    	  
-    	  Long warehouseId =null;
-    	  
-  	    if (user != null) {
-  	        try {
-  	            ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
-  	            if (userProfileBean != null
-  	                    && userProfileBean.getUser() != null
-  	                    && userProfileBean.getUser().getRole() != null) {
+	public ShgPaymentDetailsController(ShgPaymentDetailsService shgPaymentDetailsService) {
+		this.shgPaymentDetailsService = shgPaymentDetailsService;
+	}
 
-  	                String role = userProfileBean.getUser().getRole().getRoleCode();
-  	              
-  	              logger.info("Logged in user role: {}", role);
-  	                
-  	                		if (role.contains(Constants.ROLE_WAREHOUSE)) {
-  	                     warehouseId = warehouseRepository.findWarehouseIdbyOfficeId(
-  	                        userProfileBean.getOffice().getOfficeId()
-  	                    );
-  	                    logger.info("Warehouse id is: {}", warehouseId);
-  	                  
-  	                    
-  	                }
-  	            }
-  	        } catch (Exception e) {
-  	            logger.warn("Could not resolve user profile, proceeding as guest: {}", e.getMessage());
-  	        }
-  	    }     	
-    	
-        try {
-        	
-            return ResponseEntity.ok(shgPaymentDetailsService.getShgPaymentDetailsReport(warehouseId));
-        } catch (DataAccessException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
+	@GetMapping("/getShgMembersPaymentDetails")
+	public ResponseEntity<ApiResponse<?>> getShgPaymentDetailsReport(HttpServletRequest request) {
 
-    @GetMapping("/getShgPaymentDetailsByOrderItemId")
-    public ResponseEntity<?> getShgPaymentDetailsByOrderItemId(@RequestParam List<Long> orderItemIds) {
-        if (orderItemIds == null || orderItemIds.isEmpty()) {
-            return ResponseEntity.badRequest().body("orderItemIds required");
-        }
-        try {
-            List<ShgPaymentDetailsReportDto> result = shgPaymentDetailsService.getShgPaymentDetailsByOrderItemId(orderItemIds);
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
+		User user = SUPUtil.getUserDetail();
 
-    @PostMapping("/createSanctionOrder")
-    public ResponseEntity<?> createSanctionOrder(@RequestParam List<Long> orderItemIds) {
-        if (orderItemIds == null || orderItemIds.isEmpty()) {
-            return ResponseEntity.badRequest().body("No record selected");
-        }
-        try {
-            CreateSanctionOrderResponse result = shgPaymentDetailsService.createSanctionOrder(orderItemIds);
-            return result.isSuccess() ? ResponseEntity.ok(result) : ResponseEntity.badRequest().body(result);
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
+		Long warehouseId = null;
+
+		if (user != null) {
+			try {
+				ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
+				if (userProfileBean != null
+						&& userProfileBean.getUser() != null
+						&& userProfileBean.getUser().getRole() != null) {
+
+					String role = userProfileBean.getUser().getRole().getRoleCode();
+
+					logger.info("Logged in user role: {}", role);
+
+					if (role.contains(Constants.ROLE_WAREHOUSE)) {
+						warehouseId = warehouseRepository.findWarehouseIdbyOfficeId(
+								userProfileBean.getOffice().getOfficeId());
+						logger.info("Warehouse id is: {}", warehouseId);
+					}
+				}
+			} catch (Exception e) {
+				logger.warn("Could not resolve user profile, proceeding as guest: {}", e.getMessage());
+			}
+		}
+
+		try {
+			Object report = shgPaymentDetailsService.getShgPaymentDetailsReport(warehouseId);
+			return ResponseEntity.ok(ApiResponse.ok("SHG payment details fetched successfully", report));
+		} catch (DataAccessException e) {
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail(e.getMessage()));
+		} catch (Exception e) {
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail(e.getMessage()));
+		}
+	}
+
+	@GetMapping("/getShgPaymentDetailsByOrderItemId")
+	public ResponseEntity<ApiResponse<List<ShgPaymentDetailsReportDto>>> getShgPaymentDetailsByOrderItemId(
+			@RequestParam List<Long> orderItemIds) {
+		if (orderItemIds == null || orderItemIds.isEmpty()) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail("orderItemIds required"));
+		}
+		try {
+			List<ShgPaymentDetailsReportDto> result = shgPaymentDetailsService
+					.getShgPaymentDetailsByOrderItemId(orderItemIds);
+			return ResponseEntity.ok(ApiResponse.ok("SHG payment details fetched successfully", result));
+		} catch (Exception e) {
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail(e.getMessage()));
+		}
+	}
+
+	@PostMapping("/createSanctionOrder")
+	public ResponseEntity<ApiResponse<CreateSanctionOrderResponse>> createSanctionOrder(
+			@RequestParam List<Long> orderItemIds) {
+		if (orderItemIds == null || orderItemIds.isEmpty()) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail("No record selected"));
+		}
+		try {
+			CreateSanctionOrderResponse result = shgPaymentDetailsService.createSanctionOrder(orderItemIds);
+			if (result.isSuccess()) {
+				return ResponseEntity.ok(ApiResponse.ok("Sanction order created successfully", result));
+			}
+			return ResponseEntity.badRequest()
+					.body(ApiResponse.fail(
+							result.getMessage() != null ? result.getMessage() : "Failed to create sanction order",
+							result));
+		} catch (IllegalStateException | IllegalArgumentException e) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail(e.getMessage()));
+		} catch (Exception e) {
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail(e.getMessage()));
+		}
+	}
 }

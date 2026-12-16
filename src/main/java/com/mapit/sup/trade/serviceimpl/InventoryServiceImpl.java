@@ -43,6 +43,10 @@ import com.mapit.sup.trade.dto.ApiPage;
 import com.mapit.sup.trade.dto.InventoryDTO;
 import com.mapit.sup.trade.dto.InventoryHistoryDTO;
 import com.mapit.sup.trade.dto.InventoryListRowDTO;
+import com.mapit.sup.trade.dto.InventoryWithReceiptDTO;
+import com.mapit.sup.trade.dto.ReceiptRequestDto;
+import com.mapit.sup.trade.dto.ReceiptResponseDto;
+import com.mapit.sup.trade.service.ReceiptService;
 import com.mapit.sup.trade.entity.Category;
 import com.mapit.sup.trade.entity.FinancialYear;
 import com.mapit.sup.trade.entity.Inventory;
@@ -67,6 +71,7 @@ import com.mapit.sup.trade.repository.UnitRepository;
 import com.mapit.sup.trade.repository.WarehouseRepository;
 import com.mapit.sup.trade.service.InventoryService;
 
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 
 @Service
@@ -125,6 +130,9 @@ public class InventoryServiceImpl implements InventoryService {
 	
 	@Autowired
 	private ProductSupplierMappingRepository productSupplierMappingRepository;
+
+	@Autowired
+	private ReceiptService receiptService;
 	
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
@@ -139,6 +147,9 @@ public class InventoryServiceImpl implements InventoryService {
 		if (dto.getQuantityTotal() == null || dto.getQuantityTotal() < 0) {
 			throw new IllegalArgumentException("Invalid total quantity");
 		}
+		if (dto.getQuantityTotal() > MAX_INVENTORY_QTY) {
+			throw new IllegalArgumentException("Total quantity is too large");
+		}
 		if (dto.getMinQuantity() == null || dto.getMinQuantity() < 1) {
 			throw new IllegalArgumentException("Invalid min quantity");
 		}
@@ -152,6 +163,10 @@ public class InventoryServiceImpl implements InventoryService {
 
 	private static final Set<String> ALLOWED_DIMENSION_UNITS = Set.of("CM", "M");
 	private static final Set<String> ALLOWED_WEIGHT_UNITS = Set.of("G", "KG");
+	/** tbl_inventory.discount_amount / gst_*_amount are DOUBLE(10,2). */
+	private static final double MAX_MONEY_AMOUNT = 99999999.99d;
+	private static final double MAX_SALE_PRICE = 100000d;
+	private static final double MAX_INVENTORY_QTY = 2147483647d;
 
 	private void validatePackageDetails(InventoryDTO dto) {
 		if (dto == null) {
@@ -189,14 +204,44 @@ public class InventoryServiceImpl implements InventoryService {
 		dto.setWeightUnit(weightUnit);
 	}
 
+	private void validateMoneyAmounts(InventoryDTO dto) {
+		if (dto == null) {
+			throw new IllegalArgumentException("Inventory data is required");
+		}
+		requireMoneyInRange(dto.getMrp(), "MRP");
+		requireMoneyInRange(dto.getSalePrice(), "Sale price");
+		if (dto.getSalePrice() != null && dto.getSalePrice() > MAX_SALE_PRICE) {
+			throw new IllegalArgumentException("Sale price cannot exceed " + (long) MAX_SALE_PRICE);
+		}
+		requireMoneyInRange(dto.getDiscountAmount(), "Discount amount");
+		requireMoneyInRange(dto.getGstCgstAmount(), "CGST amount");
+		requireMoneyInRange(dto.getGstSgstAmount(), "SGST amount");
+		requireMoneyInRange(dto.getGstIgstAmount(), "IGST amount");
+		requireMoneyInRange(dto.getGstTotalAmount(), "Total GST amount");
+		if (dto.getMsp() != null) {
+			requireMoneyInRange(dto.getMsp(), "MSP");
+		}
+	}
+
+	private void requireMoneyInRange(Double value, String label) {
+		if (value == null) {
+			return;
+		}
+		if (!Double.isFinite(value) || value < 0 || value > MAX_MONEY_AMOUNT) {
+			throw new IllegalArgumentException(
+					label + " must be between 0 and " + MAX_MONEY_AMOUNT);
+		}
+	}
+
 	@Override
 	public InventoryDTO upsert(InventoryDTO dto, String actor) {
 
-		if (dto.getSalePrice() < 0) {
-			throw new RuntimeException("Sale price cannot be negative");
+		if (dto.getSalePrice() != null && dto.getSalePrice() < 0) {
+			throw new IllegalArgumentException("Sale price cannot be negative");
 		}
 
 		validateQuantities(dto);
+		validateMoneyAmounts(dto);
 
 //		Inventory e = dto.getId() != null ? inventoryRepository.findOne(dto.getId()) : null;
 		Inventory e = dto.getId() != null ? inventoryRepository.findById(dto.getId()).orElse(null) : null;
@@ -412,6 +457,55 @@ public class InventoryServiceImpl implements InventoryService {
 		inventorySnapshotRepository.save(snap);
 
 		return InventoryMapper.toDTO(e);
+	}
+
+	@Override
+	@org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+	public InventoryWithReceiptDTO createWithReceipt(InventoryDTO dto, String actor) {
+		InventoryDTO saved = upsert(dto, actor);
+
+		Double receivedQty = dto.getQuantityTotal() != null ? dto.getQuantityTotal()
+				: (saved.getQuantityAvailable() != null ? saved.getQuantityAvailable() : 0d);
+
+		ReceiptRequestDto receiptRequest = buildReceiptRequest(saved, dto, receivedQty);
+		List<ReceiptResponseDto> receipts = receiptService.addReceipt(receiptRequest);
+		Long receiptNo = extractReceiptNo(receipts);
+		if (receiptNo == null) {
+			throw new RuntimeException("Receipt number not returned after inventory create");
+		}
+
+		return new InventoryWithReceiptDTO(saved, receiptNo, receipts);
+	}
+
+	private ReceiptRequestDto buildReceiptRequest(InventoryDTO saved, InventoryDTO request, Double receivedQuantity) {
+		ReceiptRequestDto r = new ReceiptRequestDto();
+		r.setWarehouseId(saved.getWarehouseId() != null ? saved.getWarehouseId() : request.getWarehouseId());
+		r.setProductMasterId(
+				saved.getProductMasterId() != null ? saved.getProductMasterId() : request.getProductMasterId());
+		r.setProductMappingId(
+				saved.getProductMappingId() != null ? saved.getProductMappingId() : request.getProductMappingId());
+		r.setCategoryId(saved.getCategoryId() != null ? saved.getCategoryId() : request.getCategoryId());
+		r.setSubCategoryId(saved.getSubCategoryId() != null ? saved.getSubCategoryId() : request.getSubCategoryId());
+		r.setSupplierId(saved.getSupplierId() != null ? saved.getSupplierId() : request.getSupplierId());
+		r.setSupplierEntityType(
+				saved.getSupplierEntityType() != null ? saved.getSupplierEntityType() : request.getSupplierEntityType());
+		r.setUomId(saved.getUomId() != null ? saved.getUomId() : request.getUomId());
+		r.setBatchNo(saved.getBatchNo() != null ? saved.getBatchNo() : request.getBatchNo());
+		r.setHsnCode(saved.getHsnCode() != null ? saved.getHsnCode() : request.getHsnCode());
+		r.setMrp(request.getMrp() != null ? request.getMrp() : saved.getMrp());
+		r.setMsp(request.getMsp() != null ? request.getMsp() : saved.getMsp());
+		r.setSalePrice(request.getSalePrice() != null ? request.getSalePrice() : saved.getSalePrice());
+		r.setSgstPercent(request.getGstSgstPercent() != null ? request.getGstSgstPercent() : saved.getGstSgstPercent());
+		r.setCgstPercent(request.getGstCgstPercent() != null ? request.getGstCgstPercent() : saved.getGstCgstPercent());
+		r.setReceivedQuantity(receivedQuantity);
+		return r;
+	}
+
+	private Long extractReceiptNo(List<ReceiptResponseDto> receipts) {
+		if (receipts == null || receipts.isEmpty()) {
+			return null;
+		}
+		return receipts.get(0).getReceiptNo();
 	}
 
 	@Override
@@ -929,7 +1023,8 @@ public class InventoryServiceImpl implements InventoryService {
 	public InventoryDTO saveImages(Long inventoryId, List<MultipartFile> files, List<Integer> indexes, String actor)
 			throws IOException {
 
-		Inventory inventory = inventoryRepository.findById(inventoryId).orElse(null);
+		Inventory inventory = inventoryRepository.findById(inventoryId)
+				.orElseThrow(() -> new EntityNotFoundException("Inventory not found: " + inventoryId));
 
 		Path dir = Paths.get(inventoryImageBaseDir, String.valueOf(inventoryId));
 		Files.createDirectories(dir);
@@ -1076,7 +1171,9 @@ public class InventoryServiceImpl implements InventoryService {
 	}
 
 	@Override
-	public InventoryDTO updateByProductMappingWithImages(InventoryDTO dto, String actor) {
+	@org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+	public InventoryWithReceiptDTO updateByProductMappingWithImages(InventoryDTO dto, String actor,
+			boolean createReceipt) {
 
 		if (dto.getProductMappingId() == null) {
 			throw new RuntimeException("productMappingId is required");
@@ -1086,6 +1183,13 @@ public class InventoryServiceImpl implements InventoryService {
 
 		if (inventory == null) {
 			throw new RuntimeException("Inventory not found for productMappingId : " + dto.getProductMappingId());
+		}
+
+		validateMoneyAmounts(dto);
+		if (dto.getQuantityAvailable() != null
+				&& (dto.getQuantityAvailable() < 1 || dto.getQuantityAvailable() > MAX_INVENTORY_QTY
+						|| dto.getQuantityAvailable() != Math.rint(dto.getQuantityAvailable()))) {
+			throw new IllegalArgumentException("Available quantity must be a whole number within allowed range");
 		}
 
 		inventory.setMrp(dto.getMrp() != null ? dto.getMrp() : 0d);
@@ -1235,14 +1339,28 @@ public class InventoryServiceImpl implements InventoryService {
 		inventory.setModifiedDate(new Date());
 
 		try {
-			inventoryRepository.save(inventory);
-
+			inventory = inventoryRepository.save(inventory);
 		} catch (Exception e) {
-			// TODO: handle exception
-			e.getMessage();
+			logger.error("Failed to save inventory for productMappingId={}", dto.getProductMappingId(), e);
+			throw new RuntimeException("Failed to update inventory: " + e.getMessage(), e);
 		}
 
-		return InventoryMapper.toDTO(inventory);
+		InventoryDTO savedDto = InventoryMapper.toDTO(inventory);
+
+		if (!createReceipt) {
+			return new InventoryWithReceiptDTO(savedDto, null, null);
+		}
+
+		Double receivedQty = dto.getQuantityAvailable() != null ? dto.getQuantityAvailable()
+				: savedDto.getQuantityAvailable();
+		ReceiptRequestDto receiptRequest = buildReceiptRequest(savedDto, dto, receivedQty);
+		List<ReceiptResponseDto> receipts = receiptService.addReceipt(receiptRequest);
+		Long receiptNo = extractReceiptNo(receipts);
+		if (receiptNo == null) {
+			throw new RuntimeException("Receipt number not returned after inventory update");
+		}
+
+		return new InventoryWithReceiptDTO(savedDto, receiptNo, receipts);
 	}
 
 	public boolean isProductMappingExist(Long pmsId) {

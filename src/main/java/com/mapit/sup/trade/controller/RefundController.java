@@ -67,32 +67,34 @@ public class RefundController {
 //	}
 
 	@GetMapping("/order/{orderId}")
-	public ResponseEntity<List<RefundResponseDTO>> getRefundsForOrder(@PathVariable Long orderId) {
+	public ResponseEntity<ApiResponse<List<RefundResponseDTO>>> getRefundsForOrder(@PathVariable Long orderId) {
 		if (orderId == null) {
 			throw new IllegalArgumentException("OrderId cannot be null");
 		}
 		logger.info("Fetching refunds for orderId={}", orderId);
-		return ResponseEntity.ok(refundService.getRefundsForOrder(orderId));
+		return ResponseEntity.ok(ApiResponse.ok("Refunds fetched successfully", refundService.getRefundsForOrder(orderId)));
 	}
 
 	@GetMapping("/cancellation/{cancellationId}")
-	public ResponseEntity<List<RefundResponseDTO>> getRefundsForCancellation(@PathVariable Long cancellationId) {
+	public ResponseEntity<ApiResponse<List<RefundResponseDTO>>> getRefundsForCancellation(
+			@PathVariable Long cancellationId) {
 		if (cancellationId == null) {
 			throw new IllegalArgumentException("CancellationId cannot be null");
 		}
 		logger.info("Fetching refunds for cancellationId={}", cancellationId);
-		return ResponseEntity.ok(refundService.getRefundsForCancellation(cancellationId));
+		return ResponseEntity
+				.ok(ApiResponse.ok("Refunds fetched successfully", refundService.getRefundsForCancellation(cancellationId)));
 	}
 
 	@GetMapping("/partial")
-	public ResponseEntity<List<RefundResponseDTO>> getPartialRefunds() {
+	public ResponseEntity<ApiResponse<List<RefundResponseDTO>>> getPartialRefunds() {
 		logger.info("Fetching partial refunds");
-		return ResponseEntity.ok(refundService.getPartialRefunds());
+		return ResponseEntity.ok(ApiResponse.ok("Partial refunds fetched successfully", refundService.getPartialRefunds()));
 	}
 
 	@GetMapping("/full")
-	public ResponseEntity<List<RefundResponseDTO>> getFullRefunds() {
+	public ResponseEntity<ApiResponse<List<RefundResponseDTO>>> getFullRefunds() {
 		logger.info("Fetching full refunds");
-		return ResponseEntity.ok(refundService.getFullRefunds());
+		return ResponseEntity.ok(ApiResponse.ok("Full refunds fetched successfully", refundService.getFullRefunds()));
 	}
 }

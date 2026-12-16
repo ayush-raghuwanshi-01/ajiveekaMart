@@ -53,6 +53,12 @@ public interface CommonService {
 
 	public Integer getOtpBySHGCode(String shgCode);
 
+	/**
+	 * Validates OTP in {@code otp_generation} for mobile (10-minute expiry).
+	 * @return {@code null} if valid; otherwise an error message
+	 */
+	String validateMobileOtp(String mobileNo, String otp);
+
 	public void updateDepartmentBean();
 
 	public void updateSubDepartmentBean();

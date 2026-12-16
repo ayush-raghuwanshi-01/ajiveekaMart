@@ -91,6 +91,7 @@ import com.mapit.sup.repository.SchoolSessionMasterConfigRepository;
 import com.mapit.sup.repository.SrlmBankDataRepository;
 import com.mapit.sup.repository.UserRepository;
 import com.mapit.sup.response.Response;
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.service.BucketSchoolShgMappingService;
 import com.mapit.sup.service.CommonService;
 import com.mapit.sup.service.DashBordService;
@@ -900,31 +901,25 @@ public class DepartmentController {
 		    }
 
 		    // =====================================================
-		    // RESPONSE
+		    // RESPONSE (PageData fields + permission metadata)
 		    // =====================================================
 
-		    response.put(
-		            "iTotalDisplayRecords",
-		            rowCounts
-		    );
+		    int totalPages = pageDisplayLength > 0
+		            ? (int) ((rowCounts + pageDisplayLength - 1) / pageDisplayLength)
+		            : (rowCounts > 0 ? 1 : 0);
 
-		    response.put(
-		            "iTotalRecords",
-		            rowCounts
-		    );
+		    response.put("content", shgList);
+		    response.put("totalElements", rowCounts);
+		    response.put("totalPages", totalPages);
+		    response.put("page", pageNumber);
+		    response.put("size", pageDisplayLength);
+		    // dual-read aliases for older clients
+		    response.put("aaData", shgList);
+		    response.put("shgList", shgList);
+		    response.put("iTotalRecords", rowCounts);
+		    response.put("iTotalDisplayRecords", rowCounts);
 
-		    response.put(
-		            "aaData",
-		            shgList
-		    );
-
-		    // Keep this if your frontend currently expects shgList
-		    response.put(
-		            "shgList",
-		            shgList
-		    );
-
-		    return ResponseEntity.ok(response);
+		    return ResponseEntity.ok(ApiResponse.ok("SHG data fetched successfully", response));
 		}
 		
 		
@@ -1949,14 +1944,13 @@ public class DepartmentController {
 
 	@RequestMapping(value = "/fetchMyDepartmentUser", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchMyDepartmentUser(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<com.mapit.sup.trade.dto.PageData<UserDepartmentBean>>> fetchMyDepartmentUser(
+			HttpServletRequest request) throws Exception {
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
-		UserDepartmentJson jsonResponse = new UserDepartmentJson();
 
 		try {
-
 			String searchBoxVal = request.getParameter("searchBoxVal");
 			String status = request.getParameter("status");
 			String district = request.getParameter("district");
@@ -1980,13 +1974,9 @@ public class DepartmentController {
 
 			String sSortCol = request.getParameter("iSortCol_0");
 			String sSortDir = request.getParameter("sSortDir_0");
-			String iDisplayLength = request.getParameter("iDisplayLength");
-			String page = request.getParameter("page");
 			String sColName = request.getParameter("mDataProp_" + sSortCol);
 
-			// Fetch the page number from client
 			Integer pageNumber = 0;
-			// Fetch Page display length
 			Integer pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
 
 			if (null != request.getParameter("iDisplayStart")) {
@@ -2001,7 +1991,7 @@ public class DepartmentController {
 					sort = Sort.by(Direction.DESC, sColName);
 				}
 			} else {
-				sort = Sort.by(Direction.DESC, "id"); // default sorting
+				sort = Sort.by(Direction.DESC, "id");
 			}
 
 			Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
@@ -2014,17 +2004,13 @@ public class DepartmentController {
 					bean = departmentUserService.getMyDepartmentUser(pageable, userProfileBean, requestMap);
 				}
 			}
-			jsonResponse.setiTotalDisplayRecords(rowCounts);
-			jsonResponse.setiTotalRecords(rowCounts);
-			jsonResponse.setAaData(bean);
-
+			return ResponseEntity.ok(ApiResponse.ok("Department users fetched successfully",
+					com.mapit.sup.trade.dto.PageData.of(bean, rowCounts, pageNumber, pageDisplayLength)));
 		} catch (Exception e) {
 			String errorMsg = e.getMessage();
 			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + errorMsg);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch department users"));
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String responseJson = gson.toJson(jsonResponse);
-		return responseJson;
 	}
 
 	/*
@@ -2892,42 +2878,39 @@ public class DepartmentController {
 
 	@RequestMapping(value = "fetchCertificateDetails", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchCertificateDetails(HttpServletRequest request) {
-
+	public ResponseEntity<ApiResponse<UserDepartmentBean>> fetchCertificateDetails(HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
-		logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information", user.getUsername(),
-				user.getAuthorities());
-		UserDepartmentBean json = null;
+		logger.info("User - {}, Role - {} - fetch Certificate Details", user.getUsername(), user.getAuthorities());
 		try {
 			String username = request.getParameter("userName");
 			Users user1 = userRepository.findByUsernameAndStatus(username, Constants.STATUS_ACTIVE);
-			json = departmentUserService.getCertificateDetailsByUserId(user1.getId());
+			if (user1 == null) {
+				return ResponseEntity.ok(ApiResponse.fail("User not found"));
+			}
+			UserDepartmentBean details = departmentUserService.getCertificateDetailsByUserId(user1.getId());
+			return ResponseEntity.ok(ApiResponse.ok("Certificate details fetched successfully", details));
 		} catch (Exception e) {
-			String errorMsg = e.getMessage();
-			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), errorMsg);
+			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), e.getMessage());
+			return ResponseEntity.ok(ApiResponse.fail("Error while fetching certificate details"));
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
 	}
 
 	@RequestMapping(value = "fetchSRLMSHGsMemberInformation", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchSRLMSHGsMemberInformation(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<SrlmSHGMemberBean>>> fetchSRLMSHGsMemberInformation(
+			HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch SRLMSHGs Member Information", user.getUsername(),
 				user.getAuthorities());
-		List<SrlmSHGMemberBean> json = null;
 		try {
 			String shgGroupCode = request.getParameter("shgGroupCode");
-			json = sHGService.fetchSrlmSHGMemberByShgGroupCode(shgGroupCode);
+			List<SrlmSHGMemberBean> members = sHGService.fetchSrlmSHGMemberByShgGroupCode(shgGroupCode);
+			return ResponseEntity.ok(ApiResponse.ok("SHG member information fetched successfully",
+					members != null ? members : List.of()));
 		} catch (Exception e) {
-			String errorMsg = e.getMessage();
-			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), errorMsg);
+			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), e.getMessage());
+			return ResponseEntity.ok(ApiResponse.fail("Error while fetching SHG member information"));
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
 	}
 
 	/*
@@ -3066,11 +3049,16 @@ public class DepartmentController {
 	 */
 	@RequestMapping(value = "/fetchSRLMSHGsInformation", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchSRLMSHGsInformation(HttpServletRequest request) throws Exception {
+	public ResponseEntity<ApiResponse<com.mapit.sup.trade.dto.PageData<SrlmShgBean>>> fetchSRLMSHGsInformation(
+			HttpServletRequest request) throws Exception {
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - Fetching My Department User List", user.getUsername(),
 				user.getAuthorities());
-		SRLMSHGsJson jsonResponse = new SRLMSHGsJson();
+
+		int rowCounts = 0;
+		Integer pageNumber = 0;
+		Integer pageDisplayLength = 10;
+		List<SrlmShgBean> bean = new ArrayList<>();
 
 		try {
 
@@ -3083,7 +3071,6 @@ public class DepartmentController {
 			String block = request.getParameter("block");
 			String sessionId = request.getParameter("sessionId");
 			String isSPFMSVendorId = request.getParameter("isSPFMSVendorId");
-			int rowCounts = 0;
 
 			Map<String, String> requestMap = new LinkedHashMap<String, String>();
 			requestMap.put("searchBoxVal", searchBoxVal);
@@ -3100,11 +3087,7 @@ public class DepartmentController {
 			String sSortDir = request.getParameter("sSortDir_0");
 			String sColName = request.getParameter("mDataProp_" + sSortCol);
 
-			// Fetch the page number from client
-			Integer pageNumber = 0;
-
-			// Fetch Page display length
-			Integer pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
+			pageDisplayLength = Integer.valueOf(request.getParameter("iDisplayLength"));
 
 			if (null != request.getParameter("iDisplayStart")) {
 				pageNumber = (Integer.valueOf(request.getParameter("iDisplayStart")) / pageDisplayLength);
@@ -3121,7 +3104,6 @@ public class DepartmentController {
 				sort = Sort.by(Direction.DESC, "id"); // default sorting
 			}
 			Pageable pageable = PageRequest.of(pageNumber, pageDisplayLength, sort);
-			List<SrlmShgBean> bean = new ArrayList<>();
 			if (user != null) {
 				ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
 				rowCounts = sHGService.getSRLMSHGsInformationCounts(pageable, userProfileBean, requestMap);
@@ -3129,16 +3111,13 @@ public class DepartmentController {
 					bean = sHGService.getSRLMSHGsInformation(pageable, userProfileBean, requestMap);
 				}
 			}
-			jsonResponse.setiTotalDisplayRecords(rowCounts);
-			jsonResponse.setiTotalRecords(rowCounts);
-			jsonResponse.setAaData(bean);
 		} catch (Exception e) {
 			String errorMsg = e.getMessage();
 			logger.error("User - " + user.getUsername() + ", Role - " + user.getAuthorities() + " - " + errorMsg);
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String responseJson = gson.toJson(jsonResponse);
-		return responseJson;
+		return ResponseEntity.ok(ApiResponse.ok("SHG information fetched successfully",
+				com.mapit.sup.trade.dto.PageData.of(bean != null ? bean : List.of(), rowCounts, pageNumber,
+						pageDisplayLength)));
 	}
 
 	/*
@@ -3267,7 +3246,7 @@ public class DepartmentController {
 	} */
 //**********************************************************************************************
 	@RequestMapping(value = "/addDepartmentUser", method = RequestMethod.POST)
-	public ResponseObject addDepartmentUser(@RequestBody UserDepartmentBean userDepartmentBean,
+	public ResponseEntity<ApiResponse<Object>> addDepartmentUser(@RequestBody UserDepartmentBean userDepartmentBean,
 			HttpServletRequest request) throws Exception {
 
 		User user = SUPUtil.getUserDetail();
@@ -3284,7 +3263,7 @@ public class DepartmentController {
 			logger.info("User - {}, Role - {} - ULB User added successfully!", user.getUsername(),
 					user.getAuthorities());
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	/*
@@ -3308,10 +3287,11 @@ public class DepartmentController {
 	 */
 	@RequestMapping(value = "fetchDepartmentDemoGraphyNextLevel", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchDepartmentDemoGraphyNextLevel(HttpServletRequest request) {
-
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchDepartmentDemoGraphyNextLevel(
+			HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
-		logger.info("User - {}, Role - {} - Adding ULB User data", user.getUsername(), user.getAuthorities());
+		logger.info("User - {}, Role - {} - fetchDepartmentDemoGraphyNextLevel", user.getUsername(),
+				user.getAuthorities());
 		DemoGraphyJson json = null;
 		try {
 			String demographyStr = request.getParameter("demography");
@@ -3337,20 +3317,19 @@ public class DepartmentController {
 
 			json = demographyService.getDemoGraphyNextLevel(subDepartment, demographyBean);
 		} catch (Exception e) {
-			String errorMsg = e.getMessage();
-			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), errorMsg);
+			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), e.getMessage());
+			return ResponseEntity.ok(ApiResponse.fail("Error while fetching demography"));
 		}
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
+		return envelopeDemoGraphy(json, "Demography fetched successfully");
 	}
 
 	@RequestMapping(value = "fetchDepartmentDemoGraphyCurrentLevel", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchDepartmentDemoGraphyCurrentLevel(HttpServletRequest request) {
-
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchDepartmentDemoGraphyCurrentLevel(
+			HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
-		logger.info("User - {}, Role - {} - Adding ULB User data", user.getUsername(), user.getAuthorities());
+		logger.info("User - {}, Role - {} - fetchDepartmentDemoGraphyCurrentLevel", user.getUsername(),
+				user.getAuthorities());
 		DemoGraphyJson json = null;
 		try {
 			String demographyStr = request.getParameter("demography");
@@ -3374,18 +3353,15 @@ public class DepartmentController {
 			DemographyBean demographyBean = CommonData.getInstance().demography.get(demographyId);
 			json = demographyService.getDemoGraphyCurrentLevel(subDepartment, demographyBean);
 		} catch (Exception e) {
-			String errorMsg = e.getMessage();
-			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), errorMsg);
+			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), e.getMessage());
+			return ResponseEntity.ok(ApiResponse.fail("Error while fetching demography"));
 		}
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
+		return envelopeDemoGraphy(json, "Demography fetched successfully");
 	}
 
 	@RequestMapping(value = "fetchDepartmentOffice", method = RequestMethod.GET)
 	@ResponseBody
-	public List<OfficeBean> fetchDepartmentOffice(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<OfficeBean>>> fetchDepartmentOffice(HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		if (user != null)
@@ -3421,42 +3397,44 @@ public class DepartmentController {
 		} catch (Exception e) {
 			// TODO: handle exception
 		}
-		return officeBean;
+		return ResponseEntity.ok(ApiResponse.ok("Offices fetched successfully",
+				officeBean != null ? officeBean : List.of()));
 	}
 
 	@RequestMapping(value = "fetchSHGByNameOrCode", method = RequestMethod.GET)
 	@ResponseBody
-	public List<String> fetchSupplierByNameOrCode(@RequestParam(value = "query") String query,
-			@RequestParam(value = "sessionId") Long sessionId, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<List<String>>> fetchSupplierByNameOrCode(
+			@RequestParam(value = "query") String query, @RequestParam(value = "sessionId") Long sessionId,
+			HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		if (user != null)
 			logger.info("User - {}, Role - {} - Fetching fetchSHGByNameOrCode", user.getUsername(),
 					user.getAuthorities());
 		ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
 		List<String> shgList = sHGService.getAllSHGByNameOrCode(userProfileBean, query, sessionId);
-
-		return shgList;
+		return ResponseEntity.ok(ApiResponse.ok("SHG suggestions fetched successfully",
+				shgList != null ? shgList : List.of()));
 	}
 
 	@RequestMapping(value = { "/checkIfscWithBank/{ifsc}/{bankName}" }, method = RequestMethod.GET)
 	@ResponseBody
-	public boolean checkIfscWithBank(@PathVariable String ifsc, @PathVariable String bankName,
-			HttpServletRequest request) {
-		return commonService.checkIfscWithBank(ifsc, bankName);
+	public ResponseEntity<ApiResponse<Boolean>> checkIfscWithBank(@PathVariable String ifsc,
+			@PathVariable String bankName, HttpServletRequest request) {
+		boolean ok = commonService.checkIfscWithBank(ifsc, bankName);
+		return ResponseEntity.ok(ApiResponse.ok(ok ? "IFSC matched" : "IFSC did not match", ok));
 	}
 
 	@RequestMapping(value = "fetchIfscByNameOrCode", method = RequestMethod.GET)
 	@ResponseBody
-	public List<String> fetchIfscByNameOrCode(@RequestParam(value = "query") String query,
-			@RequestParam(value = "bank") String bank) {
+	public ResponseEntity<ApiResponse<List<String>>> fetchIfscByNameOrCode(
+			@RequestParam(value = "query") String query, @RequestParam(value = "bank") String bank) {
 		User user = SUPUtil.getUserDetail();
 		if (user != null)
-			logger.info("User - {}, Role - {} - Fetching fetchSupplierByNameOrCode", user.getUsername(),
+			logger.info("User - {}, Role - {} - Fetching fetchIfscByNameOrCode", user.getUsername(),
 					user.getAuthorities());
-
 		List<String> supplierList = commonService.getIfscByBankName(query, bank);
-
-		return supplierList;
+		return ResponseEntity.ok(ApiResponse.ok("IFSC suggestions fetched successfully",
+				supplierList != null ? supplierList : List.of()));
 	}
 
 	/***************************************
@@ -3464,23 +3442,16 @@ public class DepartmentController {
 	 *************************************************/
 	@RequestMapping(value = "fetchSchoolShgBucketData", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchSchoolShgBucketData(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<BucketSchoolShgMapping>> fetchSchoolShgBucketData(HttpServletRequest request) {
 		User user = SUPUtil.getUserDetail();
 		logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData", user.getUsername(), user.getAuthorities());
-
-		// String id = SUPUtil.decryptParam("");
-		BucketSchoolShgMapping json = null;
 		try {
-
-			json = bucketSchoolShgService.fetchBucketSchoolShgMapping(request);
+			BucketSchoolShgMapping json = bucketSchoolShgService.fetchBucketSchoolShgMapping(request);
+			return ResponseEntity.ok(ApiResponse.ok("School SHG bucket fetched successfully", json));
 		} catch (Exception e) {
-			String errorMsg = e.getMessage();
-			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), errorMsg);
+			logger.error("User - {}, Role - {} - {}", user.getUsername(), user.getAuthorities(), e.getMessage());
+			return ResponseEntity.ok(ApiResponse.fail("Error while fetching school SHG bucket"));
 		}
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
 	}
 
 	@RequestMapping(value = "fetchDashBoardData", method = RequestMethod.GET)
@@ -3572,7 +3543,7 @@ public class DepartmentController {
 	 */
 	@RequestMapping(value = "updateShg", method = RequestMethod.GET)
 	@ResponseBody
-	public ResponseObject updateShg(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> updateShg(HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		// String shgCode = SUPUtil.decryptParam(request.getParameter("shgCode"));
@@ -3599,9 +3570,7 @@ public class DepartmentController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				// Map<String,String> responseMap= new HashMap<String, String>();
-				// responseMap.put("error", errorMsg);
-				return response;
+				return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 			}
 
 			Map<String, String> responseMap = new HashMap<String, String>();
@@ -3615,7 +3584,7 @@ public class DepartmentController {
 			response.setErrorMessage(e.getMessage());
 		}
 
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	/*
@@ -3686,17 +3655,16 @@ public class DepartmentController {
 
 			ProfileBean userProfileBean = commonService.getLoggedInUserDetails(user, request);
 
-			Integer otpFromDb = commonService.getOtpBySHGCode(userProfileBean.getUser().getMobileNo());
-			if (null != otpFromDb && otpFromDb == Integer.parseInt(otp)) {
+			String otpError = commonService.validateMobileOtp(
+					userProfileBean.getUser().getMobileNo(), otp);
+			if (otpError == null) {
 				response.setId(1L);
 				response.setSuccessMessage("OTP Entered Validated Successfully");
 				return response;
-
-			} else {
-				response.setId(0L);
-				response.setErrorMessage("Please Enter Valid OTP");
-				return response;
 			}
+			response.setId(0L);
+			response.setErrorMessage(otpError);
+			return response;
 
 		} catch (Exception e) {
 			response.setErrorMessage(e.getMessage());
@@ -4026,7 +3994,8 @@ public class DepartmentController {
 	 * } } } catch (Exception e) { // TODO: handle exception } return bean; }
 	 */
 	@RequestMapping(value = "fetchSRLMSHGsInformationForEdit/{shgCode}", method = RequestMethod.GET)
-	public SrlmShgBean fetchSRLMSHGsInformationForEdit(@PathVariable String shgCode, HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<SrlmShgBean>> fetchSRLMSHGsInformationForEdit(@PathVariable String shgCode,
+			HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		String encCode = SUPUtil.decryptParam(shgCode);
@@ -4054,7 +4023,10 @@ public class DepartmentController {
 		} catch (Exception e) {
 			// TODO: handle exception
 		}
-		return bean;
+		if (bean == null) {
+			return ResponseEntity.ok(ApiResponse.fail("SHG details not found"));
+		}
+		return ResponseEntity.ok(ApiResponse.ok("SHG details fetched successfully", bean));
 	}
 
 	/*
@@ -4436,117 +4408,84 @@ public class DepartmentController {
 
 	@RequestMapping(value = "fetchWcdBanks", method = RequestMethod.GET)
 	@ResponseBody
-	public List<String> fetchWcdBanks(HttpServletRequest request) {
-		// logger.info("Request received for state query");
-		return commonService.fetchWcdBanks();
+	public ResponseEntity<ApiResponse<List<String>>> fetchWcdBanks(HttpServletRequest request) {
+		List<String> banks = commonService.fetchWcdBanks();
+		return ResponseEntity.ok(ApiResponse.ok("Banks fetched successfully", banks));
 	}
-	
+
 	@RequestMapping(value = "fetchBranchesByIfsc", method = RequestMethod.GET)
 	@ResponseBody
-	public List<String> fetchBranchesByIfsc(
-	        @RequestParam("ifsc") String ifsc) {
-
-	    return commonService.fetchBranchesByIfsc(ifsc);
+	public ResponseEntity<ApiResponse<List<String>>> fetchBranchesByIfsc(@RequestParam("ifsc") String ifsc) {
+		List<String> branches = commonService.fetchBranchesByIfsc(ifsc);
+		return ResponseEntity.ok(ApiResponse.ok("Branches fetched successfully", branches));
 	}
 
 	@RequestMapping(value = "fetchDistrictDemography", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchDistrictDemography(HttpServletRequest request) {
-		// logger.info("Request received for state query");
-		// User user = SUPUtil.getUserDetail();
-		// logger.info("User - {}, Role - {} - fetch DemoGraphy Next Level",
-		// user.getUsername(), user.getAuthorities());
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchDistrictDemography(HttpServletRequest request) {
 		DemoGraphyJson json = null;
-
 		DemographyBean demographyBean = new DemographyBean();
-
 		try {
 			json = commonService.getDemoGraphyByTypeId(3l, demographyBean);
 		} catch (Exception e) {
-			json.setMessage("Error while fetching data");
-			json.setStatus(false);
+			return ResponseEntity.ok(ApiResponse.fail("Error while fetching data"));
 		}
-		
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
-
+		return envelopeDemoGraphy(json, "Districts fetched successfully");
 	}
 
 	@RequestMapping(value = "fetchLocalBodyByDistrict/{districtId}", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchLocalBodyByDistrict(@PathVariable Long districtId, HttpServletRequest request) {
-		DemoGraphyJson json = null;
-
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchLocalBodyByDistrict(@PathVariable Long districtId,
+			HttpServletRequest request) {
 		DemographyBean demographyBean = new DemographyBean();
-
-		json = commonService.getLocalBodyByTypeIdDistrict(7l, demographyBean, districtId);
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
-
+		DemoGraphyJson json = commonService.getLocalBodyByTypeIdDistrict(7l, demographyBean, districtId);
+		return envelopeDemoGraphy(json, "Local bodies fetched successfully");
 	}
 
 	@RequestMapping(value = "fetchBlockByDistrictSRLM/{districtId}", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchBlockByDistrictSRLM(@PathVariable Long districtId, HttpServletRequest request) {
-		DemoGraphyJson json = null;
-
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchBlockByDistrictSRLM(@PathVariable Long districtId,
+			HttpServletRequest request) {
 		DemographyBean demographyBean = new DemographyBean();
-
-		json = commonService.getBlockByTypeIdDistrict(6l, demographyBean, districtId);
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
-
+		DemoGraphyJson json = commonService.getBlockByTypeIdDistrict(6l, demographyBean, districtId);
+		return envelopeDemoGraphy(json, "Blocks fetched successfully");
 	}
 
 	@RequestMapping(value = "fetchBlockByDistrict/{districtId}", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchblockByDistrict(@PathVariable Long districtId, HttpServletRequest request) {
-		DemoGraphyJson json = null;
-
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchblockByDistrict(@PathVariable Long districtId,
+			HttpServletRequest request) {
 		DemographyBean demographyBean = new DemographyBean();
+		DemoGraphyJson json = commonService.getBlockByTypeIdDistrict(6l, demographyBean, districtId);
+		return envelopeDemoGraphy(json, "Blocks fetched successfully");
+	}
 
-		json = commonService.getBlockByTypeIdDistrict(6l, demographyBean, districtId);
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
-
+	private static ResponseEntity<ApiResponse<List<DemographyBean>>> envelopeDemoGraphy(DemoGraphyJson json,
+			String defaultMessage) {
+		if (json == null) {
+			return ResponseEntity.ok(ApiResponse.fail("Error while fetching demography"));
+		}
+		List<DemographyBean> rows = json.getAaData() != null ? json.getAaData() : List.of();
+		String msg = json.getMessage() != null && !json.getMessage().isBlank() ? json.getMessage() : defaultMessage;
+		return ResponseEntity.ok(ApiResponse.ok(msg, rows));
 	}
 
 	@RequestMapping(value = "fetchPanchayatByBlock/{blockId}", method = RequestMethod.GET)
 	@ResponseBody
-	public String fetchPanchayatByBlock(@PathVariable Long blockId, HttpServletRequest request) {
-		DemoGraphyJson json = null;
-
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> fetchPanchayatByBlock(@PathVariable Long blockId,
+			HttpServletRequest request) {
 		DemographyBean demographyBean = new DemographyBean();
-
-		json = commonService.getPanchayatByTypeIdBlock(9l, demographyBean, blockId);
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
-
+		DemoGraphyJson json = commonService.getPanchayatByTypeIdBlock(9l, demographyBean, blockId);
+		return envelopeDemoGraphy(json, "Panchayats fetched successfully");
 	}
 
 	@RequestMapping(value = "fetchVillageByPanchayat/{panchayatId}", method = RequestMethod.GET)
 	@ResponseBody
-	public String loadVillageByPanchayatChangeWCD(@PathVariable Long panchayatId, HttpServletRequest request) {
-		DemoGraphyJson json = null;
-
+	public ResponseEntity<ApiResponse<List<DemographyBean>>> loadVillageByPanchayatChangeWCD(
+			@PathVariable Long panchayatId, HttpServletRequest request) {
 		DemographyBean demographyBean = new DemographyBean();
-
-		json = commonService.getVillageByTypeIdPanchayat(10l, demographyBean, panchayatId);
-
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		String jsonResponse = gson.toJson(json);
-		return jsonResponse;
-
+		DemoGraphyJson json = commonService.getVillageByTypeIdPanchayat(10l, demographyBean, panchayatId);
+		return envelopeDemoGraphy(json, "Villages fetched successfully");
 	}
 
 	/*
@@ -4569,8 +4508,11 @@ public class DepartmentController {
 
 	@RequestMapping(value = "fetchSRLMBranchByBanks/{bankCode}", method = RequestMethod.GET)
 	@ResponseBody
-	public List<SRLMBankDetailsBean> fetchSRLMBranchByBanks(@PathVariable String bankCode, HttpServletRequest request) {
-		return commonService.fetchSRLMBranchByBank(bankCode);
+	public ResponseEntity<ApiResponse<List<SRLMBankDetailsBean>>> fetchSRLMBranchByBanks(
+			@PathVariable String bankCode, HttpServletRequest request) {
+		List<SRLMBankDetailsBean> branches = commonService.fetchSRLMBranchByBank(bankCode);
+		return ResponseEntity.ok(ApiResponse.ok("Branches fetched successfully",
+				branches != null ? branches : List.of()));
 	}
 
 	/*
@@ -4590,21 +4532,25 @@ public class DepartmentController {
 
 	@RequestMapping(value = "fetchBranchByIfscWcd/{id}", method = RequestMethod.GET)
 	@ResponseBody
-	public Map<String, String> fetchBranchByIfscWcd(@PathVariable String id, HttpServletRequest request) {
-		return commonService.fetchBranchByIfscWcd(id);
+	public ResponseEntity<ApiResponse<Map<String, String>>> fetchBranchByIfscWcd(@PathVariable String id,
+			HttpServletRequest request) {
+		Map<String, String> branch = commonService.fetchBranchByIfscWcd(id);
+		return ResponseEntity.ok(ApiResponse.ok("Branch fetched successfully", branch));
 	}
 
 	@RequestMapping(value = "fetchSRLMIfscByBranch/{id}", method = RequestMethod.GET)
 	@ResponseBody
-	public SRLMBankDetailsBean fetchSRLMIfscByBranch(@PathVariable String id, HttpServletRequest request) {
-		return commonService.fetchSRLMIfscByBranch(id);
+	public ResponseEntity<ApiResponse<SRLMBankDetailsBean>> fetchSRLMIfscByBranch(@PathVariable String id,
+			HttpServletRequest request) {
+		SRLMBankDetailsBean details = commonService.fetchSRLMIfscByBranch(id);
+		return ResponseEntity.ok(ApiResponse.ok("IFSC branch details fetched successfully", details));
 	}
 
 	@RequestMapping(value = "/getAllBanks", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
 	@ResponseBody
-	public List<SRLMBankDetailsBean> getAllBanks() {
-
-		return commonService.fetchSRLMBank();
+	public ResponseEntity<ApiResponse<List<SRLMBankDetailsBean>>> getAllBanks() {
+		List<SRLMBankDetailsBean> banks = commonService.fetchSRLMBank();
+		return ResponseEntity.ok(ApiResponse.ok("Banks fetched successfully", banks != null ? banks : List.of()));
 	}
 
 	@RequestMapping(value = "initPTRegistrationlists", method = RequestMethod.GET)
@@ -5116,23 +5062,19 @@ public class DepartmentController {
 
 	@RequestMapping(value = "activeInactiveUser", method = RequestMethod.GET)
 	@ResponseBody
-	public ResponseObject activeInactiveUser(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> activeInactiveUser(HttpServletRequest request) {
 
 		User user = SUPUtil.getUserDetail();
 		String username = request.getParameter("username");
 		String status = request.getParameter("status");
-		// String shgCode = request.getParameter("username");
-		// String approveRemark = request.getParameter("approveRemark");
 
 		String decision = request.getParameter("decision");
 
 		Map<String, String> requestMap = new LinkedHashMap<String, String>();
 		requestMap.put("username", username);
 		requestMap.put("status", status);
-		// requestMap.put("approveRemark", approveRemark);
 		requestMap.put("decision", decision);
 
-		// {shgCode
 		logger.info("User - {}, Role - {} - fetch fetchSchoolShgBucketData", user.getUsername(), user.getAuthorities());
 		ResponseObject response = new ResponseObject();
 		try {
@@ -5142,21 +5084,21 @@ public class DepartmentController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				return response;
+				return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 			}
 
 			Map<String, String> responseMap = new HashMap<String, String>();
-			// responseMap.put("ApprovedBy", userProfileBean.getUser().getName());
 			responseMap.put("ApprovedDate", SUPUtil.convertDateToString(new Date()));
 			responseMap.put("IsApproved", decision);
 			response.setResponseMap(responseMap);
+			response.setObject(responseMap);
 
 			response.setSuccessMessage(" User profile updated successfully.");
 		} catch (Exception e) {
 			response.setErrorMessage(e.getMessage());
 		}
 
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	@RequestMapping(value = "/checkMobileNoExistsUser", method = RequestMethod.GET)
@@ -5170,22 +5112,23 @@ public class DepartmentController {
 
 	@RequestMapping(value = "fetchBranchByIfscSRLM/{id}", method = RequestMethod.GET)
 	@ResponseBody
-	public Map<String, String> fetchBranchByIfscSRLM(@PathVariable String id, HttpServletRequest request) {
-		return commonService.fetchBranchByIfscSRLM(id);
+	public ResponseEntity<ApiResponse<Map<String, String>>> fetchBranchByIfscSRLM(@PathVariable String id,
+			HttpServletRequest request) {
+		Map<String, String> branch = commonService.fetchBranchByIfscSRLM(id);
+		return ResponseEntity.ok(ApiResponse.ok("Branch fetched successfully", branch));
 	}
 
 	@RequestMapping(value = "fetchIfscByNameOrCodeSRLM", method = RequestMethod.GET)
 	@ResponseBody
-	public List<String> fetchIfscByNameOrCodeSRLM(@RequestParam(value = "query") String query,
-			@RequestParam(value = "bank") String bank) {
+	public ResponseEntity<ApiResponse<List<String>>> fetchIfscByNameOrCodeSRLM(
+			@RequestParam(value = "query") String query, @RequestParam(value = "bank") String bank) {
 		User user = SUPUtil.getUserDetail();
 		if (user != null)
-			logger.info("User - {}, Role - {} - Fetching fetchSupplierByNameOrCode", user.getUsername(),
+			logger.info("User - {}, Role - {} - Fetching fetchIfscByNameOrCodeSRLM", user.getUsername(),
 					user.getAuthorities());
-
 		List<String> supplierList = commonService.getIfscByBankNameSRLM(query, bank);
-
-		return supplierList;
+		return ResponseEntity.ok(ApiResponse.ok("IFSC suggestions fetched successfully",
+				supplierList != null ? supplierList : List.of()));
 	}
 
 	/*
@@ -7391,13 +7334,10 @@ public class DepartmentController {
 	// ----------------------------------------
 	
 	@GetMapping("/getShgDetailsForEditPage")
-	public ResponseEntity<Map<String, Object>> getShgDetailsForEditPage(@RequestParam("shgId") String shgCode) {
-	    Map<String, Object> resp = new HashMap<>();
-
+	public ResponseEntity<ApiResponse<ShgMasterRegistrationDetailsBean>> getShgDetailsForEditPage(
+			@RequestParam("shgId") String shgCode) {
 	    if (shgCode == null || shgCode.trim().isEmpty()) {
-	        resp.put("status", "error");
-	        resp.put("errorMessage", "SHG ID cannot be empty");
-	        return ResponseEntity.badRequest().body(resp);
+	        return ResponseEntity.badRequest().body(ApiResponse.fail("SHG ID cannot be empty"));
 	    }
 
 	    try {
@@ -7406,34 +7346,24 @@ public class DepartmentController {
 	        ShgMasterRegistrationDetailsBean bean = sHGService.getShgDetailsForEditPage(shgCode);
 
 	        if (bean == null) {
-	            resp.put("status", "error");
-	            resp.put("errorMessage", "SHG details not found for ID: " + shgCode);
-	            return ResponseEntity.ok(resp);
+	            return ResponseEntity.ok(ApiResponse.fail("SHG details not found for ID: " + shgCode));
 	        }
 
-	        resp.put("status", "success");
-	        resp.put("data", bean);
+	        return ResponseEntity.ok(ApiResponse.ok("SHG details fetched successfully", bean));
 
 	    } catch (Exception e) {
 	        logger.error("Error fetching SHG details for shgId {}: {}", shgCode, e.getMessage(), e);
-	        resp.put("status", "error");
-	        resp.put("errorMessage", "Failed to fetch SHG details");
+	        return ResponseEntity.ok(ApiResponse.fail("Failed to fetch SHG details"));
 	    }
-
-	    return ResponseEntity.ok(resp);
 	}
 
  
 	@PostMapping("/updateShgDetailsForEditPage")
-	public ResponseEntity<Map<String, Object>> updateShgDetailsForEditPage(
+	public ResponseEntity<ApiResponse<Object>> updateShgDetailsForEditPage(
 	        @RequestBody ShgMasterRegistrationDetailsBean bean) {
 
-	    Map<String, Object> resp = new HashMap<>();
-
 	    if (bean == null || bean.getShgGroupCode() == null || bean.getShgGroupCode().trim().isEmpty()) {
-	        resp.put("status", "error");
-	        resp.put("errorMessage", "SHG code is required");
-	        return ResponseEntity.badRequest().body(resp);
+	        return ResponseEntity.badRequest().body(ApiResponse.fail("SHG code is required"));
 	    }
 
 	    try {
@@ -7442,20 +7372,14 @@ public class DepartmentController {
 	        String status = sHGService.updateShgDetailsForEditPage(bean);
 
 	        if ("Success".equalsIgnoreCase(status)) {
-	            resp.put("status", "success");
-	            resp.put("successMessage", "Profile updated successfully");
-	        } else {
-	            resp.put("status", "error");
-	            resp.put("errorMessage", "Could not update SHG profile");
+	            return ResponseEntity.ok(ApiResponse.ok("Profile updated successfully", null));
 	        }
+	        return ResponseEntity.ok(ApiResponse.fail("Could not update SHG profile"));
 
 	    } catch (Exception e) {
 	        logger.error("Error updating SHG for shgCode {}: {}", bean.getShgGroupCode(), e.getMessage(), e);
-	        resp.put("status", "error");
-	        resp.put("errorMessage", "Internal server error while updating SHG");
+	        return ResponseEntity.ok(ApiResponse.fail("Internal server error while updating SHG"));
 	    }
-
-	    return ResponseEntity.ok(resp);
 	}
 
 }

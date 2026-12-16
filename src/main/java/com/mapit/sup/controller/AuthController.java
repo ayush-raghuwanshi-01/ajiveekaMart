@@ -22,6 +22,7 @@ import com.mapit.sup.authToken.TokenService;
 import com.mapit.sup.dto.LoginResponse;
 import com.mapit.sup.entity.Users;
 import com.mapit.sup.service.UserService;
+import com.mapit.sup.trade.dto.ApiResponse;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -36,44 +37,44 @@ public class AuthController {
 	private UserService userService;
 
 	@GetMapping("/me")
-    public LoginResponse me(Authentication auth) {
-        LoginResponse response = new LoginResponse();
+	public ResponseEntity<ApiResponse<LoginResponse>> me(Authentication auth) {
+		LoginResponse response = new LoginResponse();
 
-        if (auth == null) {
-            response.setMessageCode("NOT_AUTHENTICATED");
-            response.setStatus("FAIL");
-            return response;
-        }
+		if (auth == null) {
+			response.setMessageCode("NOT_AUTHENTICATED");
+			response.setStatus("FAIL");
+			return ResponseEntity.ok(ApiResponse.fail("No active session", response));
+		}
 
-        String roles = auth.getAuthorities().stream()
-                            .map(GrantedAuthority::getAuthority)
-                            .collect(Collectors.joining(","));
+		String roles = auth.getAuthorities().stream()
+				.map(GrantedAuthority::getAuthority)
+				.collect(Collectors.joining(","));
 
-        response.setUsername(auth.getName());
-        response.setRole(roles);
-        response.setMessageCode("SESSION_VALID");
-        response.setStatus("SUCCESS");
+		response.setUsername(auth.getName());
+		response.setRole(roles);
+		response.setMessageCode("SESSION_VALID");
+		response.setStatus("SUCCESS");
 
-        try {
-            Users u = userService.findByUserName(auth.getName());
-            if (u != null) {
-                response.setUserId(u.getId());
-                response.setDemography(u.getDistrict());
-            } else {
-                response.setUserId(null);
-                response.setDemography(null);
-            }
-        } catch (Exception e) {
-            logger.warn("[AUTH] /me user lookup failed for username='{}': {}", auth.getName(), e.getMessage());
-            response.setUserId(null);
-            response.setDemography(null);
-        }
+		try {
+			Users u = userService.findByUserName(auth.getName());
+			if (u != null) {
+				response.setUserId(u.getId());
+				response.setDemography(u.getDistrict());
+			} else {
+				response.setUserId(null);
+				response.setDemography(null);
+			}
+		} catch (Exception e) {
+			logger.warn("[AUTH] /me user lookup failed for username='{}': {}", auth.getName(), e.getMessage());
+			response.setUserId(null);
+			response.setDemography(null);
+		}
 
-        return response;
-    }
+		return ResponseEntity.ok(ApiResponse.ok("Session valid", response));
+	}
 
 	@PostMapping("/logout")
-	public ResponseEntity<String> logout(HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<Object>> logout(HttpServletRequest request) {
 
 	    String header = request.getHeader("Authorization");
 
@@ -82,7 +83,7 @@ public class AuthController {
 	    }
       HttpSession session = request.getSession(false);
       if (session != null) session.invalidate();
-	    return ResponseEntity.ok("LOGOUT_SUCCESS");
+	    return ResponseEntity.ok(ApiResponse.ok("LOGOUT_SUCCESS", null));
 	}
 
 

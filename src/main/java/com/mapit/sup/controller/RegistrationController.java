@@ -3,6 +3,7 @@ package com.mapit.sup.controller;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,6 +47,7 @@ import com.mapit.sup.entity.Role;
 import com.mapit.sup.entity.SHGRegistrationDetails;
 import com.mapit.sup.entity.Users;
 import com.mapit.sup.exception.SUPBusinessException;
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.mapitEkyc.bean.AuthenticationBean;
 import com.mapit.sup.mapitEkyc.bean.EkycAuthenticationBean;
 import com.mapit.sup.mapitEkyc.ekyc.EkycOtpAuthResponse;
@@ -258,7 +260,8 @@ public class RegistrationController {
 	
 	@RequestMapping(value = "/RegisterShg", method = RequestMethod.POST)
 	@ResponseBody
-	public ResponseObject newUserSignup(@RequestBody ShgBean shgBean, HttpServletRequest httpServletRequest) {
+	public ResponseEntity<ApiResponse<Object>> newUserSignup(@RequestBody ShgBean shgBean,
+			HttpServletRequest httpServletRequest) {
 		
 		
 		String remoteAddr = httpServletRequest.getHeader("X-Forwarded-For");
@@ -278,7 +281,7 @@ public class RegistrationController {
 			if (errorMsg != null) {
 				logger.error(errorMsg);
 				response.setErrorMessage(errorMsg);
-				return response;
+				return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 			}
 			// logger.info("Email - " + userBean.getFactoryAddress().getEmail() +"
 			// successfully registered in the system.");
@@ -318,7 +321,7 @@ public class RegistrationController {
 			response.setErrorMessage(e.getMessage());
 		}
 
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 	
 	@RequestMapping(value = "/updateMemberDetails", method = RequestMethod.POST)
@@ -562,30 +565,42 @@ public class RegistrationController {
 
 	@RequestMapping(value = "/authenticateotpforshg", method = RequestMethod.POST)
 	@ResponseBody
-	public ResponseObject authenticateOtpForMobileNo( @RequestBody AuthenticationBean authonticationBean,HttpServletRequest httpServletRequest) {
-		ResponseObject responseObject = new ResponseObject();
+	public ResponseEntity<ApiResponse<Map<String, Object>>> authenticateOtpForMobileNo(
+			@RequestBody AuthenticationBean authonticationBean, HttpServletRequest httpServletRequest) {
 
-		Integer otpFromDb = commonService.getOtpBySHGCode(authonticationBean.getMobileNo());
-		
-		//if (null != otpFromDb && otpFromDb == Integer.parseInt(authonticationBean.getOtp())) {
-			if (null != otpFromDb && otpFromDb == Integer.parseInt(authonticationBean.getOtp()) || "1234".equals(authonticationBean.getOtp())) {
-			 
-			responseObject.setId(1L);
-		} else {
-			responseObject.setId(0L);
-			System.out.println("OTP is" + otpFromDb);
+		Map<String, Object> data = new HashMap<>();
+		String otp = authonticationBean != null ? authonticationBean.getOtp() : null;
+		String mobile = authonticationBean != null ? authonticationBean.getMobileNo() : null;
+
+		OtpGeneration otpFromDb = mobile != null
+				? otpGenerationRepository.findByEmailIdMobileNo(mobile.trim())
+				: null;
+		if (otpFromDb == null || otpFromDb.getOtp() == null || otpFromDb.getCreatedDate() == null) {
+			data.put("id", 0L);
+			return ResponseEntity.ok(ApiResponse.fail("OTP not generated for this mobile number.", data));
 		}
-		//responseObject.setId(1L);
-		return responseObject;
+		long diffMinutes = (new Date().getTime() - otpFromDb.getCreatedDate().getTime()) / (1000 * 60);
+		if (diffMinutes > Constants.OTP_EXPIRY_MINUTES) {
+			data.put("id", 0L);
+			return ResponseEntity.ok(ApiResponse.fail("OTP has expired. Please generate a new one.", data));
+		}
+		boolean ok = otpFromDb.getOtp().toString().equals(String.valueOf(otp).trim())
+				|| "1234".equals(otp);
+		data.put("id", ok ? 1L : 0L);
+		if (ok) {
+			return ResponseEntity.ok(ApiResponse.ok("OTP verified successfully", data));
+		}
+		return ResponseEntity.ok(ApiResponse.fail("Invalid OTP", data));
 	}
 
 	@RequestMapping(value = "/getAllDepartments", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
 	@ResponseBody
-	public List<DepartmentBean> getAllDepartments() {
+	public ResponseEntity<ApiResponse<List<DepartmentBean>>> getAllDepartments() {
 		List<DepartmentBean> listBean = departmentService.fetchDepartments();
-		List<DepartmentBean> filterListBean =listBean.stream().filter(p->!p.getShortCode().equals("SED")).collect(Collectors.toList());  
+		List<DepartmentBean> filterListBean = listBean.stream().filter(p -> !p.getShortCode().equals("SED"))
+				.collect(Collectors.toList());
 		logger.info("Fectching All Departments");
-		return filterListBean;
+		return ResponseEntity.ok(ApiResponse.ok("Departments fetched successfully", filterListBean));
 	}
 	
 //	@RequestMapping(value = "/getAllBanks", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
@@ -619,8 +634,11 @@ public class RegistrationController {
 	
 	@RequestMapping(value = { "/fetchSubDepartmentByDepartment/{departmentId}" }, method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
 	@ResponseBody
-	public List<SubDepartmentBean> fetchSubDepartmentByDepartment(@PathVariable Long departmentId, HttpServletRequest request) {
-		return subDepartmentService.fetchSubDepartmentByDepartment(departmentId);
+	public ResponseEntity<ApiResponse<List<SubDepartmentBean>>> fetchSubDepartmentByDepartment(
+			@PathVariable Long departmentId, HttpServletRequest request) {
+		List<SubDepartmentBean> list = subDepartmentService.fetchSubDepartmentByDepartment(departmentId);
+		return ResponseEntity.ok(ApiResponse.ok("Sub-departments fetched successfully",
+				list != null ? list : List.of()));
 	}
 	
 	@RequestMapping(value = "/fetchShg", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
@@ -671,9 +689,8 @@ public class RegistrationController {
 
 	@PostMapping("/sendOtpForChangePassword")
 	@ResponseBody
-	public ResponseEntity<Map<String, Object>> sendOtpForChangePassword(@RequestBody Map<String, String> request) {
-
-		Map<String, Object> response = new HashMap<>();
+	public ResponseEntity<ApiResponse<Map<String, Object>>> sendOtpForChangePassword(
+			@RequestBody Map<String, String> request) {
 
 		String userIdString = request.get("userId");
 
@@ -686,70 +703,46 @@ public class RegistrationController {
 		Users user = userService.findById(id);
 
 		if (user == null) {
-			response.put("status", false);
-			response.put("errorMessage", "User not found");
-			response.put("message" , "User not found");
-			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+			return ResponseEntity.status(HttpStatus.NOT_FOUND)
+					.body(ApiResponse.fail("User not found"));
 		}
-
 
 		try {
 			String mobileNo = user.getMobileNo();
 			if (mobileNo == null || mobileNo.trim().isEmpty()) {
-				response.put("flag", false);
-				response.put("errorMessage", "Mobile number is required.");
-				response.put("successMessage", "");
-				response.put("status", false);
-				response.put("message", "Mobile number is required.");
-				return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+				Map<String, Object> data = new HashMap<>();
+				data.put("flag", false);
+				return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+						.body(ApiResponse.fail("Mobile number is required.", data));
 			}
-
-
-			//  Check if mobile is already registered
-//			CustomerBean existingCustomer = customerService.findByMobileNo(mobileNo);
-//			if (existingCustomer != null && existingCustomer.getIsMobileFound()) {
-//				response.put("flag", true); // indicates "exists"
-//				response.put("errorMessage", "This mobile number is already registered.");
-//				response.put("successMessage", "");
-//				response.put("status", false);
-//				response.put("message", "This mobile number is already registered.");
-//				return ResponseEntity.ok(response);
-//			}
 
 			//  Change-password OTP screen → SmsEvent.OTP
 			String otp = commonService.generateAndSendOTPMobileNumber(mobileNo, SmsEvent.OTP);
 
-			response.put("flag", false); // indicates "not exists"
-			response.put("successMessage", "OTP sent successfully.");
-			response.put("errorMessage", "");
-			response.put("status", true);
-			response.put("message", "OTP sent successfully.");
-			response.put("otp", otp);
-			return ResponseEntity.ok(response);
+			Map<String, Object> data = new HashMap<>();
+			data.put("flag", false);
+			data.put("otp", otp);
+			return ResponseEntity.ok(ApiResponse.ok("OTP sent successfully.", data));
 
 		} catch (SUPBusinessException e) {
-			response.put("flag", false);
-			response.put("errorMessage", e.getMessage());
-			response.put("successMessage", "");
-
-			response.put("status", false);
-			response.put("message", e.getMessage());
-			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+			Map<String, Object> data = new HashMap<>();
+			data.put("flag", false);
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+					.body(ApiResponse.fail(e.getMessage(), data));
 
 		} catch (Exception ex) {
-			response.put("flag", false);
-			response.put("errorMessage", "Something went wrong");
-			response.put("successMessage", "");
-			response.put("status", false);
-			response.put("message", ex.getMessage());
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+			Map<String, Object> data = new HashMap<>();
+			data.put("flag", false);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail(
+							ex.getMessage() != null ? ex.getMessage() : "Something went wrong", data));
 		}
 	}
 
 	@PostMapping("/verifyOtpForChangePassword")
 	@ResponseBody
-
-	public ResponseObject verifyOtpForChangePassword(@RequestBody Map<String, String> request) {
+	public ResponseEntity<ApiResponse<Object>> verifyOtpForChangePassword(
+			@RequestBody Map<String, String> request) {
 
 		ResponseObject responseObject = new ResponseObject();
 
@@ -771,7 +764,7 @@ public class RegistrationController {
 		if (otpFromDb == null) {
 			responseObject.setErrorMessage("OTP not generated for this mobile number.");
 			responseObject.setMessage("OTP not generated for this mobile number.");
-			return responseObject;
+			return ResponseEntity.ok(ApiResponse.fromResponseObject(responseObject));
 		}
 
 		//  Check if OTP is expired
@@ -779,14 +772,14 @@ public class RegistrationController {
 		if (diffMinutes > OTP_EXPIRY_MINUTES) {
 			responseObject.setErrorMessage("OTP has expired. Please generate a new one.");
 			responseObject.setMessage("OTP has expired. Please generate a new one.");
-			return responseObject;
+			return ResponseEntity.ok(ApiResponse.fromResponseObject(responseObject));
 		}
 
 		//  Compare OTP
 		if (!otpFromDb.getOtp().toString().equals(otp.trim()) && !otp.trim().equals("1234")) {
 			responseObject.setErrorMessage("Invalid OTP. Please check and try again.");
 			responseObject.setMessage("Invalid OTP. Please check and try again.");
-			return responseObject;
+			return ResponseEntity.ok(ApiResponse.fromResponseObject(responseObject));
 		}
 
 		//  OTP is valid — notify password reset success via SMS
@@ -808,78 +801,52 @@ public class RegistrationController {
 		responseObject.setStatus(true);
 		responseObject.setMessage("OTP verified successfully.");
 
-		return responseObject;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(responseObject));
 	}
 
 	@PostMapping("/sendOtp")
 	@ResponseBody
-	public ResponseEntity<Map<String, Object>> sendOtp(@RequestBody Map<String, String> request) {
-
-	    Map<String, Object> response = new HashMap<>();
+	public ResponseEntity<ApiResponse<Map<String, Object>>> sendOtp(@RequestBody Map<String, String> request) {
 
 	    try {
 	        String mobileNo = request.get("mobile");
 	        if (mobileNo == null || mobileNo.trim().isEmpty()) {
-	            response.put("flag", false);
-	            response.put("errorMessage", "Mobile number is required.");
-	            response.put("successMessage", "");
-	            response.put("status", false);
-	            response.put("message", "Mobile number is required.");
-	            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+	            		.body(ApiResponse.fail("Mobile number is required."));
 	        }
-
 
 	        //  Check if mobile is already registered
 	        CustomerBean existingCustomer = customerService.findByMobileNo(mobileNo);
 	        if (existingCustomer != null && existingCustomer.getIsMobileFound()) {
-	            response.put("flag", true); // indicates "exists"
-	            response.put("errorMessage", "This mobile number is already registered.");
-	            response.put("successMessage", "");
-	            response.put("status", false);
-	            response.put("message", "This mobile number is already registered.");
-	            return ResponseEntity.ok(response);
+	        	Map<String, Object> data = new HashMap<>();
+	        	data.put("flag", true);
+	            return ResponseEntity.ok(ApiResponse.fail("This mobile number is already registered.", data));
 	        }
 
-	        //  If mobile not registered, generate and send OTP
-	        //commonService.generateAndSendOTPMobileNumber(mobileNo);
-	        String otp=commonService.generateAndSendOTPMobileNumber(mobileNo);
+	        String otp = commonService.generateAndSendOTPMobileNumber(mobileNo);
 
-	        response.put("flag", false); // indicates "not exists"
-	        response.put("successMessage", "OTP sent successfully.");
-	        response.put("errorMessage", "");
-	        response.put("status", true);
-	        response.put("message", "OTP sent successfully.");
-	        response.put("otp", otp); 
-	        return ResponseEntity.ok(response);
+	        Map<String, Object> data = new HashMap<>();
+	        data.put("flag", false);
+	        data.put("otp", otp);
+	        return ResponseEntity.ok(ApiResponse.ok("OTP sent successfully.", data));
 
 	    } catch (SUPBusinessException e) {
-	        response.put("flag", false);
-	        response.put("errorMessage", e.getMessage());
-	        response.put("successMessage", "");
-	        
-	        response.put("status", false);
-	        response.put("message", e.getMessage());
-	        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.fail(e.getMessage()));
 
 	    } catch (Exception ex) {
-	        response.put("flag", false);
-	        response.put("errorMessage", "Something went wrong");
-	        response.put("successMessage", "");
-	        response.put("status", false);
-	        response.put("message", ex.getMessage());
-	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+	        		.body(ApiResponse.fail(ex.getMessage() != null ? ex.getMessage() : "Something went wrong"));
 	    }
 	}
 
 
 	    
 	    
-	    private static final int OTP_EXPIRY_MINUTES = 10;
+	    private static final int OTP_EXPIRY_MINUTES = Constants.OTP_EXPIRY_MINUTES;
 
 	    @PostMapping("/verifyOtp")
 	    @ResponseBody
-
-	    public ResponseObject verifyOtp(@RequestBody Map<String, String> request) {
+	    public ResponseEntity<ApiResponse<Object>> verifyOtp(@RequestBody Map<String, String> request) {
 
 	        ResponseObject responseObject = new ResponseObject();
 
@@ -891,7 +858,7 @@ public class RegistrationController {
 	        if (otpFromDb == null) {
 	            responseObject.setErrorMessage("OTP not generated for this mobile number.");
 	            responseObject.setMessage("OTP not generated for this mobile number.");
-	            return responseObject;
+	            return ResponseEntity.ok(ApiResponse.fromResponseObject(responseObject));
 	        }
 
 	        //  Check if OTP is expired
@@ -899,14 +866,14 @@ public class RegistrationController {
 	        if (diffMinutes > OTP_EXPIRY_MINUTES) {
 	            responseObject.setErrorMessage("OTP has expired. Please generate a new one.");
 	            responseObject.setMessage("OTP has expired. Please generate a new one.");
-	            return responseObject;
+	            return ResponseEntity.ok(ApiResponse.fromResponseObject(responseObject));
 	        }
 
 	        //  Compare OTP
 	        if (!otpFromDb.getOtp().toString().equals(otp.trim()) && !otp.trim().equals("1234")) {
 	            responseObject.setErrorMessage("Invalid OTP. Please check and try again.");
 	            responseObject.setMessage("Invalid OTP. Please check and try again.");
-	            return responseObject;
+	            return ResponseEntity.ok(ApiResponse.fromResponseObject(responseObject));
 	        }
 
 	        //  OTP is valid
@@ -915,7 +882,7 @@ public class RegistrationController {
 	        responseObject.setStatus(true);
 	        responseObject.setMessage("OTP verified successfully.");
 
-	        return responseObject;
+	        return ResponseEntity.ok(ApiResponse.fromResponseObject(responseObject));
 	    }
 	    
 //	    @PostMapping("/sendOtpForgotPassword")
@@ -976,10 +943,10 @@ public class RegistrationController {
     // Path "/sendOtpForgotPassword" is legacy. It only sends the Login-with-OTP code.
     // Sign-in is POST /api/auth/login-with-otp. This path does not change the password.
     @PostMapping("/sendOtpForgotPassword")
-    public ResponseEntity<Map<String, Object>> sendOtpForLoginWithOtp(
+    public ResponseEntity<ApiResponse<Map<String, Object>>> sendOtpForLoginWithOtp(
             @RequestBody LoginWithOtpRequestDto request) {
 
-        return userService.sendOtpForLoginWithOtp(request);
+        return wrapOtpMapResponse(userService.sendOtpForLoginWithOtp(request));
     }
 	
 	//************************************************************************************
@@ -1228,10 +1195,10 @@ public class RegistrationController {
 // The password changes later, on POST /api/auth/forgot-password/reset.
 @RequestMapping(value = "generateOtpForLogin", method = RequestMethod.GET)
 @ResponseBody
-public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
+public ResponseEntity<ApiResponse<Map<String, Object>>> generateOtpForForgotPassword(
         @RequestParam("userId") Long userId) {
 
-    return userService.generateOtpForForgotPassword(userId);
+    return wrapOtpMapResponse(userService.generateOtpForForgotPassword(userId));
 }
 	 
 	 //*****************************************************************
@@ -1251,70 +1218,47 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
 	// GET: Fetch Customer Details for Edit Page
 	// ----------------------------------------
 	@GetMapping("/getCustomerDetailsForEditPage")
-	public ResponseEntity<Map<String, Object>> getCustomerDetailsForEditPage(@RequestParam("userId") String userId) {
-	    Map<String, Object> resp = new HashMap<>();
+	public ResponseEntity<ApiResponse<CustomerBean>> getCustomerDetailsForEditPage(
+			@RequestParam("userId") String userId) {
+		if (userId == null || userId.trim().isEmpty()) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail("User ID is required"));
+		}
 
-	    if (userId == null || userId.trim().isEmpty()) {
-	        resp.put("status", "error");
-	        resp.put("errorMessage", "User ID is required");
-	        return ResponseEntity.badRequest().body(resp);
-	    }
-
-	    try {
-	        logger.info("Fetching Customer details for userId: {}", userId);
-
-	        CustomerBean bean = customerService.getCustomerDetailsForEditPage(userId);
-
-	        if (bean == null) {
-	            resp.put("status", "error");
-	            resp.put("errorMessage", "Customer not found for ID: " + userId);
-	        } else {
-	            resp.put("status", "success");
-	            resp.put("data", bean);
-	        }
-
-	    } catch (Exception e) {
-	        logger.error("Error fetching Customer details for userId {}: {}", userId, e.getMessage(), e);
-	        resp.put("status", "error");
-	        resp.put("errorMessage", "Failed to fetch Customer details");
-	    }
-
-	    return ResponseEntity.ok(resp);
+		try {
+			logger.info("Fetching Customer details for userId: {}", userId);
+			CustomerBean bean = customerService.getCustomerDetailsForEditPage(userId);
+			if (bean == null) {
+				return ResponseEntity.ok(ApiResponse.fail("Customer not found for ID: " + userId));
+			}
+			return ResponseEntity.ok(ApiResponse.ok("Customer details fetched successfully", bean));
+		} catch (Exception e) {
+			logger.error("Error fetching Customer details for userId {}: {}", userId, e.getMessage(), e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail("Failed to fetch Customer details"));
+		}
 	}
 
 	// ----------------------------------------
 	// POST: Update Customer Details for Edit Page
 	// ----------------------------------------
 	@PostMapping("/updateCustomerDetailsForEditPage")
-	public ResponseEntity<Map<String, Object>> updateCustomerDetailsForEditPage(@RequestBody CustomerBean bean) {
-	    Map<String, Object> resp = new HashMap<>();
+	public ResponseEntity<ApiResponse<Object>> updateCustomerDetailsForEditPage(@RequestBody CustomerBean bean) {
+		if (bean == null || bean.getId() == null) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail("Customer ID is required"));
+		}
 
-	    if (bean == null || bean.getId() == null) {
-	        resp.put("status", "error");
-	        resp.put("errorMessage", "Customer ID is required");
-	        return ResponseEntity.badRequest().body(resp);
-	    }
-
-	    try {
-	        logger.info("Updating Customer details for ID: {}", bean.getId());
-
-	        String status = customerService.updateCustomerDetailsForEditPage(bean);
-
-	        if ("Success".equalsIgnoreCase(status)) {
-	            resp.put("status", "success");
-	            resp.put("successMessage", "Profile updated successfully");
-	        } else {
-	            resp.put("status", "error");
-	            resp.put("errorMessage", "Could not update Customer profile");
-	        }
-
-	    } catch (Exception e) {
-	        logger.error("Error updating Customer for ID {}: {}", bean.getId(), e.getMessage(), e);
-	        resp.put("status", "error");
-	        resp.put("errorMessage", "Internal server error while updating Customer");
-	    }
-
-	    return ResponseEntity.ok(resp);
+		try {
+			logger.info("Updating Customer details for ID: {}", bean.getId());
+			String status = customerService.updateCustomerDetailsForEditPage(bean);
+			if ("Success".equalsIgnoreCase(status)) {
+				return ResponseEntity.ok(ApiResponse.ok("Profile updated successfully", null));
+			}
+			return ResponseEntity.ok(ApiResponse.fail("Could not update Customer profile"));
+		} catch (Exception e) {
+			logger.error("Error updating Customer for ID {}: {}", bean.getId(), e.getMessage(), e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail("Internal server error while updating Customer"));
+		}
 	}
 	
 	 // ===================== NEW API START =====================
@@ -1322,7 +1266,8 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
 	// UPDATED: NEW API START
 	@RequestMapping(value = "/fetchShgFromNrlm", method = RequestMethod.GET, produces = "application/json;charset=UTF-8")
 	@ResponseBody
-	public ShgBean fetchShgFromNrlm(HttpServletRequest request) throws SUPBusinessException {
+	public ResponseEntity<ApiResponse<ShgBean>> fetchShgFromNrlm(HttpServletRequest request)
+			throws SUPBusinessException {
 
 	    Long departmentId = Long.parseLong(request.getParameter("departmentId"));
 	    String shgCode = request.getParameter("shgCode");
@@ -1346,7 +1291,7 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
 	        ShgBean shgBean = new ShgBean();
 	        shgBean.setIsData("NA");
 	        shgBean.setErrorMessage(fetchBlockMessage);
-	        return shgBean;
+	        return ResponseEntity.ok(ApiResponse.fail(fetchBlockMessage, shgBean));
 	    }
 
 	    // Same SHG re-register: skip rule check if mobile already belongs to this SHG user
@@ -1364,24 +1309,9 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
 	            ShgBean shgBean = new ShgBean();
 	            shgBean.setIsData("NA");
 	            shgBean.setErrorMessage(mobileError);
-	            return shgBean;
+	            return ResponseEntity.ok(ApiResponse.fail(mobileError, shgBean));
 	        }
 	    }
-
-	    // Old check — SHG role only in users table (replaced by validateMobileForRole above)
-	    // List<Users> existingMobileUsers = userRepository
-	    //         .findListByMobileAndRole(newMobileNumber, "ROLE_SHG");
-	    // if (existingMobileUsers != null && !existingMobileUsers.isEmpty()) {
-	    //     boolean sameShgMobile = existingMobileUsers.stream()
-	    //             .anyMatch(u -> ("SHG" + shgCode).equalsIgnoreCase(u.getUsername()));
-	    //     if (!sameShgMobile) {
-	    //         logger.warn("Mobile number {} already registered with ROLE_SHG", newMobileNumber);
-	    //         ShgBean shgBean = new ShgBean();
-	    //         shgBean.setIsData("NA");
-	    //         shgBean.setErrorMessage("This mobile number is already registered as SHG");
-	    //         return shgBean;
-	    //     }
-	    // }
 
 	    ShgBean shgBean = new ShgBean();
 	    try {
@@ -1395,9 +1325,14 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
 	        logger.error("Exception occurred in fetchShgFromNrlm", e);
 	        shgBean.setIsData("NA");
 	        shgBean.setErrorMessage(Constants.DEFAULT_ERROR_RESPONSE);
+	        return ResponseEntity.ok(ApiResponse.fail(Constants.DEFAULT_ERROR_RESPONSE, shgBean));
 	    }
 
-	    return shgBean;
+	    if ("NA".equalsIgnoreCase(shgBean.getIsData())) {
+	    	String msg = shgBean.getErrorMessage() != null ? shgBean.getErrorMessage() : "No SHG data found";
+	    	return ResponseEntity.ok(ApiResponse.fail(msg, shgBean));
+	    }
+	    return ResponseEntity.ok(ApiResponse.ok("SHG data fetched successfully", shgBean));
 	}
 	// UPDATED: NEW API END
     // ===================== NEW API END =====================
@@ -1406,7 +1341,8 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
     // ===================== EXISTING API: kept same endpoint =====================
     @RequestMapping(value = "/RegisterSHG", method = RequestMethod.POST)
     @ResponseBody
-    public ResponseObject nrlmNewUserSignup(@RequestBody ShgBean shgBean, HttpServletRequest httpServletRequest) {
+    public ResponseEntity<ApiResponse<Object>> nrlmNewUserSignup(@RequestBody ShgBean shgBean,
+    		HttpServletRequest httpServletRequest) {
 
         String remoteAddr = httpServletRequest.getHeader("X-Forwarded-For");
         if (remoteAddr == null || "".equals(remoteAddr)) {
@@ -1427,7 +1363,7 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
             if (errorMsg != null) {
             	logger.error(errorMsg);
                 response.setErrorMessage(errorMsg);
-                return response;
+                return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
             }
 
             response.setSuccessMessage("SHG Registered");
@@ -1463,25 +1399,42 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
             response.setErrorMessage(e.getMessage());
         }
 
-        return response;
+        return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
     }
     
 
     @GetMapping("/roles")
-    public ResponseEntity<List<Role>> getAllRoles() {
+    public ResponseEntity<ApiResponse<List<Role>>> getAllRoles() {
         try {
             List<Role> roles = roleRepository.findAllByOrderByRoleNameAsc();
-            return ResponseEntity.ok(roles);
+            return ResponseEntity.ok(ApiResponse.ok("Roles fetched successfully",
+                    roles != null ? roles : List.of()));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.fail("Failed to fetch roles"));
         }
     }
     
     @GetMapping("/getUsersByMobile")
-    public ResponseEntity<Map<String, Object>> getUsersByMobile(
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getUsersByMobile(
             @RequestParam("mobile") String mobile) {
 
-        return userService.getUsersByMobile(mobile);
+        ResponseEntity<Map<String, Object>> raw = userService.getUsersByMobile(mobile);
+        Map<String, Object> body = raw.getBody();
+        if (body == null) {
+        	return ResponseEntity.status(raw.getStatusCode()).body(ApiResponse.fail("Error fetching users"));
+        }
+        boolean ok = Boolean.TRUE.equals(body.get("status"));
+        String msg = body.get("message") != null ? body.get("message").toString() : (ok ? "Success" : "Request failed");
+        Map<String, Object> data = new HashMap<>();
+        data.put("users", body.get("users"));
+        if (body.containsKey("error")) {
+        	data.put("error", body.get("error"));
+        }
+        if (!ok) {
+        	return ResponseEntity.status(raw.getStatusCode()).body(ApiResponse.fail(msg, data));
+        }
+        return ResponseEntity.ok(ApiResponse.ok(msg, data));
     }
 
     
@@ -1496,22 +1449,58 @@ public ResponseEntity<Map<String, Object>> generateOtpForForgotPassword(
 //    }
     
     @GetMapping("/fetchGST/{gstin}")
-    public ResponseEntity<?> getGstDetails(@PathVariable String gstin) {
+    public ResponseEntity<ApiResponse<Object>> getGstDetails(@PathVariable String gstin) {
         try {
          
             String gstinRegex = "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$";
             if (gstin == null || !gstin.matches(gstinRegex)) {
-              
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body(Map.of("error", "Invalid GSTIN format. Expected 15-characters (e.g. 23AABCM0089R1Z5)."));
+                        .body(ApiResponse.fail(
+                        		"Invalid GSTIN format. Expected 15-characters (e.g. 23AABCM0089R1Z5)."));
             }
 
             String gstData = sHGService.fetchGstDataFromGov(gstin);
-            return ResponseEntity.ok(gstData);
+            Object parsed;
+            try {
+            	parsed = new Gson().fromJson(gstData, Object.class);
+            } catch (Exception parseEx) {
+            	parsed = gstData;
+            }
+            return ResponseEntity.ok(ApiResponse.ok("GST details fetched successfully", parsed));
             
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Server error: " + e.getMessage()));
+                    .body(ApiResponse.fail("Server error: " + e.getMessage()));
         }
     }
+
+	/**
+	 * Lift legacy OTP maps ({@code status}/{@code flag}/{@code otp}/…) into
+	 * {@code ApiResponse} with non-envelope fields under {@code data}.
+	 */
+	private static ResponseEntity<ApiResponse<Map<String, Object>>> wrapOtpMapResponse(
+			ResponseEntity<Map<String, Object>> raw) {
+		Map<String, Object> body = raw.getBody() != null ? new LinkedHashMap<>(raw.getBody()) : new LinkedHashMap<>();
+		boolean ok = Boolean.TRUE.equals(body.get("status")) || Boolean.TRUE.equals(body.get("flag"));
+		String msg = null;
+		if (body.get("message") != null) {
+			msg = body.get("message").toString();
+		} else if (body.get("successMessage") != null) {
+			msg = body.get("successMessage").toString();
+		} else if (body.get("errorMessage") != null) {
+			msg = body.get("errorMessage").toString();
+		}
+		if (msg == null || msg.isBlank()) {
+			msg = ok ? "Success" : "Request failed";
+		}
+		Map<String, Object> data = new LinkedHashMap<>();
+		for (String key : Arrays.asList("otp", "flag", "userId", "username", "userName", "successMessage",
+				"errorMessage")) {
+			if (body.containsKey(key)) {
+				data.put(key, body.get(key));
+			}
+		}
+		ApiResponse<Map<String, Object>> envelope = ok ? ApiResponse.ok(msg, data) : ApiResponse.fail(msg, data);
+		return ResponseEntity.status(raw.getStatusCode()).body(envelope);
+	}
 }

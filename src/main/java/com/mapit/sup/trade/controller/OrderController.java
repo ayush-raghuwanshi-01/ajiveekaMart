@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mapit.sup.repository.UserDepartmentRepository;
 import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.OrderResponseDTO;
+import com.mapit.sup.trade.dto.PageData;
 import com.mapit.sup.trade.entity.CancellationReason;
 import com.mapit.sup.trade.entity.Order;
 import com.mapit.sup.trade.entity.OrderItem;
@@ -77,7 +79,7 @@ public class OrderController {
 //	}
 
 	@GetMapping("/{id}")
-	public OrderResponseDTO getOrder(@PathVariable Long id) {
+	public ResponseEntity<ApiResponse<OrderResponseDTO>> getOrder(@PathVariable Long id) {
 		logger.info("getOrder called with id={}", id);
 
 		if (id == null) {
@@ -85,17 +87,12 @@ public class OrderController {
 			throw new IllegalArgumentException("Order ID is required");
 		}
 
-		try {
-			return orderService.getOrder(id);
-		} catch (Exception e) {
-			logger.error("Error fetching order for id={}", id, e);
-			throw e;
-		}
-//		return orderService.getOrder(id);
+		OrderResponseDTO order = orderService.getOrder(id);
+		return ResponseEntity.ok(ApiResponse.ok("Order fetched successfully", order));
 	}
 
 	@GetMapping("/user/{userId}")
-	public ApiResponse<List<OrderResponseDTO>> listOrders(@PathVariable Long userId) {
+	public ResponseEntity<ApiResponse<List<OrderResponseDTO>>> listOrders(@PathVariable Long userId) {
 
 		logger.info("listOrders called for userId={}", userId);
 		if (userId == null) {
@@ -105,13 +102,13 @@ public class OrderController {
 
 		List<OrderResponseDTO> list = orderService.listOrdersByUser(userId);
 		if (list == null || list.isEmpty()) {
-			return new ApiResponse<>(true, "No orders found for user", list);
+			return ResponseEntity.ok(ApiResponse.ok("No orders found for user", list));
 		}
-		return new ApiResponse<>(true, "Orders fetched successfully", list);
+		return ResponseEntity.ok(ApiResponse.ok("Orders fetched successfully", list));
 	}
 
 	@PutMapping("/updateOrderItemStatus")
-	public OrderItem updateOrderItemStatus(@RequestBody OrderItem orderItem) {
+	public ResponseEntity<ApiResponse<OrderItem>> updateOrderItemStatus(@RequestBody OrderItem orderItem) {
 		logger.info("updateOrderItemStatus called");
 
 		if (orderItem == null || orderItem.getOrderItemId() == null) {
@@ -120,17 +117,17 @@ public class OrderController {
 		}
 
 		try {
-			return orderService.updateOrderItemStatus(orderItem);
+			OrderItem updated = orderService.updateOrderItemStatus(orderItem);
+			return ResponseEntity.ok(ApiResponse.ok("Order item status updated successfully", updated));
 		} catch (Exception e) {
 			logger.error("Error updating order item status for orderItemId={}", orderItem.getOrderItemId(), e);
 			throw e;
 		}
-//		logger.info("updateOrderItemStatus");
-//		return orderService.updateOrderItemStatus(orderItem);
 	}
 
 	@GetMapping("/getAllOrders")
-	public Map<String, Object> getAllOrders(@RequestParam Map<String, String> params) {
+	public ResponseEntity<ApiResponse<PageData<Order>>> getAllOrders(
+			@RequestParam Map<String, String> params) {
 		logger.info("getAllOrders called");
 
 	
@@ -235,7 +232,6 @@ public class OrderController {
 		 
 //		int totalRecords = allOrders.size();           // before filters
 //		int totalDisplayRecords = filteredOrders.size(); // after filters
-		int totalRecords = allItems.size(); // item wise total
 		int totalDisplayRecords = filteredItems.size(); // item wise filtered
 
 		
@@ -320,20 +316,14 @@ public class OrderController {
 
 
 
-		Map<String, Object> response = new HashMap<>();
-		response.put("sEcho", params.getOrDefault("sEcho", "1"));
-		response.put("iTotalRecords", totalRecords);
-		response.put("iTotalDisplayRecords", totalDisplayRecords);
-//		response.put("aaData", paginatedOrders);
-		response.put("aaData", new ArrayList<>(groupedOrders.values()));
-
-
-		return response;
+		return ResponseEntity.ok(ApiResponse.ok("Orders fetched successfully",
+				PageData.ofDisplay(new ArrayList<>(groupedOrders.values()), totalDisplayRecords, start, length)));
 	}
 
 	//****************************getallorderitems*********************************
 	@GetMapping("/getAllOrderItems")
-	public Map<String, Object> getAllOrderItems(@RequestParam Map<String, String> params,HttpServletRequest request) {
+	public ResponseEntity<ApiResponse<PageData<Order>>> getAllOrderItems(
+			@RequestParam Map<String, String> params, HttpServletRequest request) {
 		logger.info("getAllOrders called");
 		
 		String userIdStr = params.getOrDefault("userId", "").trim();
@@ -400,8 +390,7 @@ public class OrderController {
 		    .sorted(NEWEST_ORDER_ITEM_FIRST)
 		    .collect(Collectors.toList());
 
-		int totalRecords = allOrders.size();       
-		int totalDisplayRecords = filteredItems.size(); 
+		int totalDisplayRecords = filteredItems.size();
 		int end = Math.min(start + length, filteredItems.size());
 		List<OrderItem> paginatedItems = start > end
 		    ? Collections.emptyList()
@@ -420,19 +409,15 @@ public class OrderController {
 		    groupedOrders.get(originalOrder.getOrderId()).getItems().add(item);
 		}
 
-		Map<String, Object> response = new HashMap<>();
-		response.put("sEcho", params.getOrDefault("sEcho", "1"));
-		response.put("iTotalRecords", totalRecords);
-		response.put("iTotalDisplayRecords", totalDisplayRecords);
-		response.put("aaData", new ArrayList<>(groupedOrders.values()));
-		return response;
+		return ResponseEntity.ok(ApiResponse.ok("Order items fetched successfully",
+				PageData.ofDisplay(new ArrayList<>(groupedOrders.values()), totalDisplayRecords, start, length)));
 	}
 
 	//*****************************************************************************
 	
 	@PutMapping("/{orderId}/status/{statusId}")
-	public OrderResponseDTO updateStatus(@PathVariable Long orderId, @PathVariable Long statusId,
-			@RequestParam Long changedBy) {
+	public ResponseEntity<ApiResponse<OrderResponseDTO>> updateStatus(@PathVariable Long orderId,
+			@PathVariable Long statusId, @RequestParam Long changedBy) {
 		logger.info("updateStatus called | orderId={}, statusId={}, changedBy={}", orderId, statusId, changedBy);
 
 		if (orderId == null || statusId == null || changedBy == null) {
@@ -441,12 +426,11 @@ public class OrderController {
 		}
 
 		try {
-			return orderService.updateOrderStatus(orderId, statusId, changedBy);
+			OrderResponseDTO updated = orderService.updateOrderStatus(orderId, statusId, changedBy);
+			return ResponseEntity.ok(ApiResponse.ok("Order status updated successfully", updated));
 		} catch (Exception e) {
 			logger.error("Error updating order status for orderId={}", orderId, e);
 			throw e;
 		}
 	}
-//		logger.info("updateStatus");
-//		return orderService.updateOrderStatus(orderId, statusId, changedBy);
 }

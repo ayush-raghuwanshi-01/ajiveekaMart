@@ -481,6 +481,25 @@ public class CommonServiceImpl implements CommonService {
 		return otp;
 	}
 
+	@Override
+	public String validateMobileOtp(String mobileNo, String otp) {
+		if (mobileNo == null || mobileNo.trim().isEmpty() || otp == null || otp.trim().isEmpty()) {
+			return "OTP not generated for this mobile number.";
+		}
+		OtpGeneration otpFromDb = otpGenerationRepository.findByEmailIdMobileNo(mobileNo.trim());
+		if (otpFromDb == null || otpFromDb.getOtp() == null || otpFromDb.getCreatedDate() == null) {
+			return "OTP not generated for this mobile number.";
+		}
+		long diffMinutes = (new Date().getTime() - otpFromDb.getCreatedDate().getTime()) / (1000 * 60);
+		if (diffMinutes > Constants.OTP_EXPIRY_MINUTES) {
+			return "OTP has expired. Please generate a new one.";
+		}
+		if (!otpFromDb.getOtp().toString().equals(otp.trim())) {
+			return "Invalid OTP. Please check and try again.";
+		}
+		return null;
+	}
+
 	/*
 	 * @Override public void generateAndSendOTPMobile(String mobileNo) throws
 	 * SUPBusinessException {

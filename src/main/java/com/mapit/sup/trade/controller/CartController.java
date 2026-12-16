@@ -504,14 +504,9 @@ public class CartController {
 			logger.warn("Insufficient stock. inventoryId={}, productMappingId={}, availableQty={}", e.getInventoryId(),
 					e.getProductMappingId(), e.getAvailableQty());
 
-				Map<String, Object> data = new HashMap<>();
-			data.put("inventoryId", e.getInventoryId());
-			data.put("productMappingId", e.getProductMappingId());
-			data.put("availableQty", e.getAvailableQty());
-
-				return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-						.body(new ApiResponse<>(false, "Insufficient stock for some items", data));
-			}
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+					.body(new ApiResponse<>(false, "Insufficient stock for some items", stockErrorData(e)));
+		}
 		// 6️ Other runtime exceptions
 		catch (RuntimeException e) {
 			logger.error("Runtime exception while creating order", e);
@@ -666,14 +661,9 @@ System.out.println("user.getId() --->"+user.getId());
 			logger.warn("Insufficient stock. inventoryId={}, productMappingId={}, availableQty={}", e.getInventoryId(),
 					e.getProductMappingId(), e.getAvailableQty());
 
-				Map<String, Object> data = new HashMap<>();
-			data.put("inventoryId", e.getInventoryId());
-			data.put("productMappingId", e.getProductMappingId());
-			data.put("availableQty", e.getAvailableQty());
-
-				return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-						.body(new ApiResponse<>(false, "Insufficient stock for some items", data));
-			}
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+					.body(new ApiResponse<>(false, "Insufficient stock for some items", stockErrorData(e)));
+		}
 		// 6️ Other runtime exceptions
 		catch (RuntimeException e) {
 			logger.error("Runtime exception while creating order", e);
@@ -697,7 +687,8 @@ System.out.println("user.getId() --->"+user.getId());
 	// --------------------------------------------------------
 	@RequestMapping(value = "/cart/updateQuantity", method = RequestMethod.POST)
 	@Deprecated
-	public ResponseObject updateQuantity(@RequestParam Long cartId, @RequestParam Integer qty) {
+	public ResponseEntity<ApiResponse<Object>> updateQuantity(@RequestParam Long cartId,
+			@RequestParam Integer qty) {
 
 		ResponseObject response = new ResponseObject();
 
@@ -707,7 +698,7 @@ System.out.println("user.getId() --->"+user.getId());
 		} catch (Exception e) {
 			response.setErrorMessage("Unable to update quantity");
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	// --------------------------------------------------------
@@ -715,7 +706,7 @@ System.out.println("user.getId() --->"+user.getId());
 	// --------------------------------------------------------
 	@RequestMapping(value = "/cart/increment", method = RequestMethod.POST)
 	@Deprecated
-	public ResponseObject increment(@RequestParam Long cartId) {
+	public ResponseEntity<ApiResponse<Object>> increment(@RequestParam Long cartId) {
 		ResponseObject response = new ResponseObject();
 		try {
 			cartService.incrementQuantity(cartId);
@@ -723,7 +714,7 @@ System.out.println("user.getId() --->"+user.getId());
 		} catch (Exception e) {
 			response.setErrorMessage("Error updating cart");
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	// --------------------------------------------------------
@@ -731,7 +722,7 @@ System.out.println("user.getId() --->"+user.getId());
 	// --------------------------------------------------------
 	@RequestMapping(value = "/cart/decrement", method = RequestMethod.POST)
 	@Deprecated
-	public ResponseObject decrement(@RequestParam Long cartId) {
+	public ResponseEntity<ApiResponse<Object>> decrement(@RequestParam Long cartId) {
 		ResponseObject response = new ResponseObject();
 		try {
 			cartService.decrementQuantity(cartId);
@@ -739,14 +730,14 @@ System.out.println("user.getId() --->"+user.getId());
 		} catch (Exception e) {
 			response.setErrorMessage("Error updating cart");
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	// --------------------------------------------------------
 	// REMOVE SINGLE ITEM- HELPER METHODS
 	// --------------------------------------------------------
 	@RequestMapping(value = "/cart/remove", method = RequestMethod.DELETE)
-	public ResponseObject remove(@RequestParam Long cartId) {
+	public ResponseEntity<ApiResponse<Object>> remove(@RequestParam Long cartId) {
 		ResponseObject response = new ResponseObject();
 		try {
 			cartService.removeCartItem(cartId);
@@ -754,14 +745,14 @@ System.out.println("user.getId() --->"+user.getId());
 		} catch (Exception e) {
 			response.setErrorMessage("Unable to remove item");
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	// --------------------------------------------------------
 	// CLEAR CART
 	// --------------------------------------------------------
 	@RequestMapping(value = "/cart/clear", method = RequestMethod.DELETE)
-	public ResponseObject clearCart() {
+	public ResponseEntity<ApiResponse<Object>> clearCart() {
 
 		ResponseObject response = new ResponseObject();
 		try {
@@ -769,13 +760,13 @@ System.out.println("user.getId() --->"+user.getId());
 			User user = SUPUtil.getUserDetail();
 			if (user == null || user.getUsername() == null) {
 				response.setErrorMessage("Guest users cannot clear backend cart.");
-				return response;
+				return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 			}
 
 			CustomerBean customer = customerService.findByMobileNo(user.getUsername());
 			if (customer == null || customer.getId() == null) {
 				response.setErrorMessage("User not found");
-				return response;
+				return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 			}
 			cartService.clearCart(customer.getId());
 			response.setSuccessMessage("Cart Cleared");
@@ -783,7 +774,7 @@ System.out.println("user.getId() --->"+user.getId());
 			logger.error("An error occurred in clear cart ", e);
 			response.setErrorMessage("Unable to clear cart");
 		}
-		return response;
+		return ResponseEntity.ok(ApiResponse.fromResponseObject(response));
 	}
 
 	@PostMapping("/removeFromCart")
@@ -999,99 +990,69 @@ System.out.println("user.getId() --->"+user.getId());
 	}
 	//**********************************************************************
 	@PostMapping("/validateInventory")
-    //public ResponseEntity<ApiResponse<String>> validateCartInventory(HttpServletRequest request) {
-	public ResponseEntity<?> validateCartInventory(HttpServletRequest request) {
-        
-       // Get logged-in user
-        User user = SUPUtil.getUserDetail();
-        if (user == null || user.getUsername() == null) {
-            return ResponseEntity.badRequest()
-                .body(new ApiResponse<>(false, "User not found", null));
-        }
+	public ResponseEntity<ApiResponse<Map<String, Object>>> validateCartInventory(HttpServletRequest request) {
+		User user = SUPUtil.getUserDetail();
+		if (user == null || user.getUsername() == null) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail("User not found"));
+		}
 
-        Users dbUser = userRepository.findByUsername(user.getUsername());
-        if (dbUser == null) {
-            return ResponseEntity.badRequest()
-                .body(new ApiResponse<>(false, "User not found", null));
-        }
+		Users dbUser = userRepository.findByUsername(user.getUsername());
+		if (dbUser == null) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail("User not found"));
+		}
 
-        try {
-        	
-            // Call service to check inventory
-            cartService.validateCartInventory(dbUser.getId());
+		try {
+			cartService.validateCartInventory(dbUser.getId());
+			return ResponseEntity.ok(ApiResponse.ok("All cart items have sufficient stock", null));
+		} catch (InsufficientStockException ise) {
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+					.body(ApiResponse.fail(ise.getMessage(), stockErrorData(ise)));
+		} catch (RuntimeException e) {
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.fail(e.getMessage()));
+		} catch (Exception e) {
+			logger.error("Error validating cart inventory", e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail("Unable to validate inventory. Try again later."));
+		}
+	}
 
-            return ResponseEntity.ok(
-                new ApiResponse<>(true, "All cart items have sufficient stock", null)
-            );
-
-        }  catch (RuntimeException e) {
-
-            //  Inventory validation failure
-            if (e instanceof InsufficientStockException) {
-                InsufficientStockException ise = (InsufficientStockException) e;
-
-                Map<String, Object> resp = new HashMap<>();
-                resp.put("status", "FAILED");
-                resp.put("errorCode", "INSUFFICIENT_STOCK");
-                resp.put("message", ise.getMessage());
-                resp.put("inventoryId", ise.getInventoryId());
-                resp.put("productMappingId", ise.getProductMappingId());
-                resp.put("availableQty", ise.getAvailableQty());
-
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(resp);
-            }
-
-            // Generic runtime issue
-            Map<String, String> resp = new HashMap<>();
-            resp.put("status", "FAILED");
-            resp.put("message", e.getMessage());
-
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(resp);
-
-        } catch (Exception e) {
-            logger.error("Error validating cart inventory", e);
-
-            Map<String, String> resp = new HashMap<>();
-            resp.put("status", "FAILED");
-            resp.put("message", "Unable to validate inventory. Try again later.");
-
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(resp);
-        }
-    }
-	
 	//**********************validate buy now inventory*********************************
-	
+
 	@PostMapping("/buyNow/validateInventory")
-	public ResponseEntity<?> validateBuyNowInventory(@RequestBody BuyNowRequest request) {
-	    User user = SUPUtil.getUserDetail();
-	    if (user == null || user.getUsername() == null)
-	        return ResponseEntity.badRequest().body(new ApiResponse<>(false, "User not found", null));
+	public ResponseEntity<ApiResponse<Map<String, Object>>> validateBuyNowInventory(
+			@RequestBody BuyNowRequest request) {
+		User user = SUPUtil.getUserDetail();
+		if (user == null || user.getUsername() == null) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail("User not found"));
+		}
 
-	    Users dbUser = userRepository.findByUsername(user.getUsername());
-	    if (dbUser == null)
-	        return ResponseEntity.badRequest().body(new ApiResponse<>(false, "User not found", null));
+		Users dbUser = userRepository.findByUsername(user.getUsername());
+		if (dbUser == null) {
+			return ResponseEntity.badRequest().body(ApiResponse.fail("User not found"));
+		}
 
-	    try {
-	        cartService.validateBuyNowInventory(request.getInventoryId(), request.getQuantity());
-	        return ResponseEntity.ok(new ApiResponse<>(true, "Sufficient stock available", null));
-	    } catch (InsufficientStockException ise) {
-	        Map<String, Object> resp = new HashMap<>();
-	        resp.put("status", "FAILED");
-	        resp.put("errorCode", "INSUFFICIENT_STOCK");
-	        resp.put("message", ise.getMessage());
-	        resp.put("inventoryId", ise.getInventoryId());
-	        resp.put("productMappingId", ise.getProductMappingId());
-	        resp.put("availableQty", ise.getAvailableQty());
-	        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(resp);
-	    } catch (RuntimeException e) {
-	        Map<String, String> resp = new HashMap<>();
-	        resp.put("status", "FAILED");
-	        resp.put("message", e.getMessage());
-	        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(resp);
-	    } catch (Exception e) {
-	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-	            .body(new ApiResponse<>(false, "Unable to validate inventory.", null));
-	    }
+		try {
+			cartService.validateBuyNowInventory(request.getInventoryId(), request.getQuantity());
+			return ResponseEntity.ok(ApiResponse.ok("Sufficient stock available", null));
+		} catch (InsufficientStockException ise) {
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+					.body(ApiResponse.fail(ise.getMessage(), stockErrorData(ise)));
+		} catch (RuntimeException e) {
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.fail(e.getMessage()));
+		} catch (Exception e) {
+			logger.error("Error validating buy-now inventory", e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail("Unable to validate inventory."));
+		}
+	}
+
+	private static Map<String, Object> stockErrorData(InsufficientStockException ise) {
+		Map<String, Object> data = new HashMap<>();
+		data.put("errorCode", "INSUFFICIENT_STOCK");
+		data.put("inventoryId", ise.getInventoryId());
+		data.put("productMappingId", ise.getProductMappingId());
+		data.put("availableQty", ise.getAvailableQty());
+		return data;
 	}
 
 	//*********************************************************************************
@@ -1102,7 +1063,7 @@ System.out.println("user.getId() --->"+user.getId());
 	// --------------------------------------------------------
 	@RequestMapping(value = "/fetchCartDataVal", method = RequestMethod.GET)
 	@Deprecated
-	public String fetchCartData2(HttpServletRequest request, Model model) {
+	public ResponseEntity<ApiResponse<Object>> fetchCartData2(HttpServletRequest request, Model model) {
 
 		User user = SUPUtil.getUserDetail();
 		try {
@@ -1111,9 +1072,8 @@ System.out.println("user.getId() --->"+user.getId());
 				guestCart.setCartBeanList(new ArrayList<CartInfoBean>());
 				guestCart.setCustomerBean(null);
 				guestCart.setTotalQuantity(0);
-				return SUPUtil.getJsonString(guestCart);
+				return ResponseEntity.ok(ApiResponse.ok("Cart fetched successfully", guestCart));
 			}
-
 
 			CustomerBean customer = customerService.findByMobileNo(user.getUsername());
 			if (customer != null) {
@@ -1126,12 +1086,13 @@ System.out.println("user.getId() --->"+user.getId());
 				cart.setCustomerBean(customer);
 				cart.setTotalQuantity((myCart != null && !myCart.isEmpty()) ? myCart.size() : 0);
 
-				return SUPUtil.getJsonString(cart);
+				return ResponseEntity.ok(ApiResponse.ok("Cart fetched successfully", cart));
 			}
 		} catch (Exception e) {
 			logger.error("Error in fetchCartDataVal", e);
+			return ResponseEntity.ok(ApiResponse.fail("Failed to fetch cart"));
 		}
-		return "";
+		return ResponseEntity.ok(ApiResponse.ok("Cart fetched successfully", null));
 	}
 
 	@PostMapping("/saveCartBeforeCheckout")
@@ -1145,7 +1106,8 @@ System.out.println("user.getId() --->"+user.getId());
 		logger.info("Principal class = {}", authentication.getPrincipal().getClass());
 
 		if (authentication == null || !authentication.isAuthenticated()) {
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+					.body(ApiResponse.fail("Please login to continue."));
 		}
 
 		UserDetails userDetails = (UserDetails) authentication.getPrincipal();
@@ -1164,38 +1126,26 @@ System.out.println("user.getId() --->"+user.getId());
 		if (userId == null) {
 			Map<String, Object> error = new HashMap<>();
 			error.put("errorCode", "USER_NOT_LOGGED_IN");
-			error.put("message", "Please login to continue.");
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+					.body(ApiResponse.fail("Please login to continue.", error));
 		}
-		System.out.println("Payload- " + payload);
 		try {
-			// Save cart items
 			cartService.replaceUserCart(userId, payload.getItems(), "order_initiated");
-
-			// Prepare success response
-			Map<String, Object> resp = new HashMap<>();
-			resp.put("status", "SUCCESS");
 
 			Map<String, Object> payloadResp = new HashMap<>();
 			payloadResp.put("items", payload.getItems());
 			payloadResp.put("status", "order_initiated");
 
-			resp.put("payload", payloadResp);
-
-			return ResponseEntity.ok(resp);
-
+			return ResponseEntity.ok(ApiResponse.ok("Cart saved before checkout", payloadResp));
 		} catch (IllegalStateException ex) {
-			// Handle out-of-stock / invalid item
 			Map<String, Object> error = new HashMap<>();
 			error.put("errorCode", "ITEM_NOT_AVAILABLE");
-			error.put("message", ex.getMessage());
-			return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+			return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.fail(ex.getMessage(), error));
 		} catch (Exception ex) {
-			// Generic error handler
 			Map<String, Object> error = new HashMap<>();
 			error.put("errorCode", "INTERNAL_ERROR");
-			error.put("message", "Something went wrong. Please try again.");
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(ApiResponse.fail("Something went wrong. Please try again.", error));
 		}
 	}
 	//*************************validate max/min qty**************

@@ -26,9 +26,12 @@ import com.mapit.sup.bean.ProfileBean;
 import com.mapit.sup.constants.Constants;
 import com.mapit.sup.service.CommonService;
 import com.mapit.sup.trade.dto.ApiPage;
+import com.mapit.sup.trade.dto.ApiResponse;
 import com.mapit.sup.trade.dto.InventoryDTO;
 import com.mapit.sup.trade.dto.InventoryHistoryDTO;
 import com.mapit.sup.trade.dto.InventoryListRowDTO;
+import com.mapit.sup.trade.dto.InventoryWithReceiptDTO;
+import com.mapit.sup.trade.dto.PageData;
 import com.mapit.sup.trade.dto.WarehouseDTO;
 import com.mapit.sup.trade.repository.WarehouseRepository;
 import com.mapit.sup.trade.service.InventoryService;
@@ -58,15 +61,17 @@ public class InventoryController {
 
 // Warehouses
 	@PostMapping("/warehouses")
-	public WarehouseDTO createWarehouse(@RequestBody WarehouseDTO dto) {
+	public ResponseEntity<ApiResponse<WarehouseDTO>> createWarehouse(@RequestBody WarehouseDTO dto) {
 		logger.info("Create warehouse request received");
-		return warehouseService.create(dto);
+		WarehouseDTO created = warehouseService.create(dto);
+		return ResponseEntity.ok(ApiResponse.ok("Warehouse created successfully", created));
 	}
 
 	@GetMapping("/warehouses/{id}")
-	public WarehouseDTO getWarehouse(@PathVariable Long id) {
+	public ResponseEntity<ApiResponse<WarehouseDTO>> getWarehouse(@PathVariable Long id) {
 		logger.info("Fetch warehouse with id={}", id);
-		return warehouseService.get(id);
+		WarehouseDTO warehouse = warehouseService.get(id);
+		return ResponseEntity.ok(ApiResponse.ok("Warehouse fetched successfully", warehouse));
 	}
 
 /*	@GetMapping("/warehouses")
@@ -80,7 +85,7 @@ public class InventoryController {
 */
 	
 	@GetMapping("/warehouses")
-	public ApiPage<WarehouseDTO> listWarehouses(
+	public ResponseEntity<ApiResponse<PageData<WarehouseDTO>>> listWarehouses(
 	        @RequestParam(required = false) Integer districtId,
 	        @RequestParam(required = false) Integer blockId,
 	        @RequestParam(defaultValue = "0") int page,
@@ -112,17 +117,32 @@ public class InventoryController {
 	        }
 	    }
 
-	    return warehouseService.list(districtId, blockId, page, size, warehouseId);
+	    ApiPage<WarehouseDTO> pageResult = warehouseService.list(districtId, blockId, page, size, warehouseId);
+	    String msg = pageResult != null && pageResult.message != null
+	    		? pageResult.message
+	    		: "Warehouses fetched successfully";
+	    return ResponseEntity.ok(ApiResponse.ok(msg, PageData.from(pageResult)));
 	}
 	
 	
 // Inventory
 	@PostMapping("/inventory")
-	public InventoryDTO upsertInventory(@RequestBody InventoryDTO dto,
+	public ResponseEntity<ApiResponse<InventoryDTO>> upsertInventory(@RequestBody InventoryDTO dto,
 			@RequestHeader(value = "X-Actor", required = false) String actor) {
 		String resolvedActor = (actor != null && !actor.trim().isEmpty()) ? actor : "api";
 		logger.info("Upsert inventory request by actor={}", resolvedActor);
-		return inventoryService.upsert(dto, resolvedActor);
+		InventoryDTO saved = inventoryService.upsert(dto, resolvedActor);
+		return ResponseEntity.ok(ApiResponse.ok("Inventory saved successfully", saved));
+	}
+
+	/** Create inventory + receipt atomically (same DB transaction). */
+	@PostMapping("/inventory/with-receipt")
+	public ResponseEntity<ApiResponse<InventoryWithReceiptDTO>> createInventoryWithReceipt(
+			@RequestBody InventoryDTO dto, @RequestHeader(value = "X-Actor", required = false) String actor) {
+		String resolvedActor = (actor != null && !actor.trim().isEmpty()) ? actor : "api";
+		logger.info("Create inventory with receipt by actor={}", resolvedActor);
+		InventoryWithReceiptDTO saved = inventoryService.createWithReceipt(dto, resolvedActor);
+		return ResponseEntity.ok(ApiResponse.ok("Inventory and receipt saved successfully", saved));
 	}
 
 /*GetMapping("/inventory")
@@ -138,7 +158,7 @@ public class InventoryController {
 //******************warehouse user based inventory view**************************
 	
 	@GetMapping("/inventory")
-	public ApiPage<InventoryListRowDTO> listInventory(
+	public Object listInventory(
 	        @RequestParam(required = false) Integer districtId,
 	        @RequestParam(required = false) Integer blockId,
 	        @RequestParam(required = false) Long categoryId,
@@ -188,19 +208,30 @@ public class InventoryController {
 	        compQuery = (compQuery == null ? "" : compQuery) + storefrontFilter;
 	    }
 
-	    return inventoryService.list(compQuery, districtId, blockId, categoryId, subCategoryId, page, size);
+	    ApiPage<InventoryListRowDTO> pageResult =
+	    		inventoryService.list(compQuery, districtId, blockId, categoryId, subCategoryId, page, size);
+
+	    String msg = pageResult != null && pageResult.message != null
+	    		? pageResult.message
+	    		: "Data fetched successfully";
+	    // Storefront and admin both use ApiResponse + PageData.
+	    // forStorefront filter above must remain unchanged.
+	    return ResponseEntity.ok(ApiResponse.ok(msg, PageData.from(pageResult)));
 	}
 //*******************************************************************************
-	@GetMapping("/inventory/{id}")
-	public InventoryDTO getInventory(@PathVariable Long id) {
+	@GetMapping("/inventory/{id:\\d+}")
+	public ResponseEntity<ApiResponse<InventoryDTO>> getInventory(@PathVariable Long id) {
 		logger.info("Fetch inventory with id={}", id);
-		return inventoryService.get(id);
+		InventoryDTO dto = inventoryService.get(id);
+		return ResponseEntity.ok(ApiResponse.ok("Inventory fetched successfully", dto));
 	}
 
-	@GetMapping("/inventory/{id}/history")
-	public java.util.List<InventoryHistoryDTO> history(@PathVariable Long id) {
+	@GetMapping("/inventory/{id:\\d+}/history")
+	public ResponseEntity<ApiResponse<List<InventoryHistoryDTO>>> history(@PathVariable Long id) {
 		logger.info("Fetch inventory history for id={}", id);
-		return inventoryService.history(id);
+		List<InventoryHistoryDTO> rows = inventoryService.history(id);
+		return ResponseEntity.ok(ApiResponse.ok("Inventory history fetched successfully",
+				rows != null ? rows : List.of()));
 	}
 
 // ------------- NEW: IMAGE UPLOAD ENDPOINT -------------
@@ -211,8 +242,9 @@ public class InventoryController {
 //			actor = "api";
 //		return inventoryService.saveImages(id, files, actor);
 //	}
-	@PostMapping("/inventory/{id}/images")
-	public InventoryDTO uploadInventoryImages(@PathVariable Long id, @RequestParam("files") List<MultipartFile> files,
+	@PostMapping("/inventory/{id:\\d+}/images")
+	public ResponseEntity<ApiResponse<InventoryDTO>> uploadInventoryImages(@PathVariable Long id,
+			@RequestParam("files") List<MultipartFile> files,
 			@RequestParam("indexes") List<Integer> indexes,
 			@RequestHeader(value = "X-Actor", required = false) String actor) throws IOException {
 		String resolvedActor = (actor != null && !actor.trim().isEmpty()) ? actor : "api";
@@ -230,17 +262,19 @@ public class InventoryController {
 
 		logger.info("Upload {} images for inventoryId={} by actor={}", files.size(), id, resolvedActor);
 
-		return inventoryService.saveImages(id, files, indexes, resolvedActor);
+		InventoryDTO updated = inventoryService.saveImages(id, files, indexes, resolvedActor);
+		return ResponseEntity.ok(ApiResponse.ok("Images uploaded successfully", updated));
 	}
 
 	@PutMapping("/{id}/quantity")
-	public ResponseEntity<InventoryDTO> updateQuantity(@PathVariable Long id, @RequestParam Double quantity,
-			@RequestHeader("X-Actor") String actor) {
+	public ResponseEntity<ApiResponse<InventoryDTO>> updateQuantity(@PathVariable Long id,
+			@RequestParam Double quantity, @RequestHeader("X-Actor") String actor) {
 		if (quantity == null) {
 			throw new IllegalArgumentException("Quantity cannot be null");
 		}
 		logger.info("Update inventory quantity inventoryId={}, quantity={}, actor={}", id, quantity, actor);
-		return ResponseEntity.ok(inventoryService.updateQuantityAvailable(id, quantity, actor));
+		InventoryDTO updated = inventoryService.updateQuantityAvailable(id, quantity, actor);
+		return ResponseEntity.ok(ApiResponse.ok("Quantity updated successfully", updated));
 	}
 
 //	@PutMapping("/{id}/quantity-available")
@@ -255,46 +289,53 @@ public class InventoryController {
 //    }
 
 	@PostMapping(value = "/inventory/update-by-mapping/{pmsId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public ResponseEntity<InventoryDTO> updateByMapping(@PathVariable("pmsId") Long productMappingId,
-			@ModelAttribute InventoryDTO dto) {
+	public ResponseEntity<ApiResponse<InventoryWithReceiptDTO>> updateByMapping(
+			@PathVariable("pmsId") Long productMappingId, @ModelAttribute InventoryDTO dto,
+			@RequestParam(value = "createReceipt", defaultValue = "false") boolean createReceipt) {
 
-		logger.info("Fetch inventory by PMS ID={}", productMappingId);
+		logger.info("Update inventory by PMS ID={}, createReceipt={}", productMappingId, createReceipt);
 		if (dto == null) {
 			throw new IllegalArgumentException("Inventory data cannot be null");
 		}
 		dto.setProductMappingId(productMappingId);
 		logger.info("Update inventory by productMappingId={}, mrp={}", productMappingId, dto.getMrp());
 
-		InventoryDTO updated = inventoryService.updateByProductMappingWithImages(dto, "SYSTEM");
+		InventoryWithReceiptDTO updated = inventoryService.updateByProductMappingWithImages(dto, "SYSTEM",
+				createReceipt);
 
-		return ResponseEntity.ok(updated);
+		String msg = createReceipt ? "Inventory and receipt updated successfully" : "Inventory updated successfully";
+		return ResponseEntity.ok(ApiResponse.ok(msg, updated));
 	}
 
 	@GetMapping("/inventory/pmsId/{pmsId}")
-	public boolean isPmsIdExist(@PathVariable Long pmsId) {
-		return inventoryService.isProductMappingExist(pmsId);
+	public ResponseEntity<ApiResponse<Boolean>> isPmsIdExist(@PathVariable Long pmsId) {
+		boolean exists = inventoryService.isProductMappingExist(pmsId);
+		return ResponseEntity.ok(ApiResponse.ok("PMS check completed", exists));
 	}
 
 	@GetMapping("/inventory/by-pms-id/{pmsId}")
-	public ResponseEntity<InventoryDTO> getByProductMappingId(@PathVariable Long pmsId) {
+	public ResponseEntity<ApiResponse<InventoryDTO>> getByProductMappingId(@PathVariable Long pmsId) {
 		logger.info("Fetch inventory by PMS ID={}", pmsId);
 		InventoryDTO dto = inventoryService.getByProductMappingId(pmsId);
 		if (dto == null) {
 			logger.warn("Inventory not found for PMS ID={}", pmsId);
-			return ResponseEntity.notFound().build();
+			return ResponseEntity.status(404).body(ApiResponse.fail("Inventory not found"));
 		}
-		return ResponseEntity.ok(dto);
+		return ResponseEntity.ok(ApiResponse.ok("Inventory fetched successfully", dto));
 	}
 	
 	
 	@GetMapping("/inventory/supplierId/{supplierId}")
-	public List<InventoryDTO> getInventoryByShgCode(@PathVariable("supplierId") String supplierId,
+	public ResponseEntity<ApiResponse<List<InventoryDTO>>> getInventoryByShgCode(
+			@PathVariable("supplierId") String supplierId,
 			@RequestParam(value = "categoryId", required = false) Long categoryId,
 			@RequestParam(value = "subCategoryId", required = false) Long subCategoryId,
 			@RequestParam(value = "search", required = false) String search){
 		System.out.println("I am inside getInventoryByShgCode controller");
-		
-		return inventoryService.getInventoryByShgCode(supplierId, categoryId, subCategoryId, search);
+		List<InventoryDTO> rows =
+				inventoryService.getInventoryByShgCode(supplierId, categoryId, subCategoryId, search);
+		return ResponseEntity.ok(ApiResponse.ok("Inventory fetched successfully",
+				rows != null ? rows : List.of()));
 	}
 
 }
