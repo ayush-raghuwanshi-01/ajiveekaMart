@@ -1024,7 +1024,7 @@ public class SHGServiceImpl implements SHGService {
 		            srlmShgRepository.save(srlmShg);
 		        }
 
-		        return "SHG approval updated successfully.";
+		        return null;
 
 		    } catch (Exception e) {
 		        logger.error("Exception Occurred while updating SHG: {}", e.getMessage(), e);

@@ -405,7 +405,17 @@ public class ShgPaymentDetailsServiceImpl implements ShgPaymentDetailsService {
 		dto.setPsmId(toLong(r[25]));
 		dto.setSanctioned(toBoolean(r[26]));
 		dto.setWarehouseId(toLong(r[27]));
+		dto.setDeliveryDate(toLocalDate(r[28]));
 		return dto;
+	}
+
+	private LocalDate toLocalDate(Object val) {
+		if (val == null) return null;
+		if (val instanceof LocalDate) return (LocalDate) val;
+		if (val instanceof java.sql.Date) return ((java.sql.Date) val).toLocalDate();
+		if (val instanceof java.sql.Timestamp) return ((java.sql.Timestamp) val).toLocalDateTime().toLocalDate();
+		if (val instanceof LocalDateTime) return ((LocalDateTime) val).toLocalDate();
+		return null;
 	}
 
 	private String buildPortalReferenceNo(Long sanctionOrderNumber, Long orderItemId, String memberCode) {

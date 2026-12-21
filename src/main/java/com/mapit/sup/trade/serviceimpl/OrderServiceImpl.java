@@ -321,6 +321,14 @@ public class OrderServiceImpl implements OrderService {
 //		existing.setItemStatus(orderItem.getItemStatus());
 //		return orderItemRepository.save(existing);
 		existing.setItemStatus(orderItem.getItemStatus());
+		if (orderItem.getItemStatus().getStatusId() != null
+				&& orderItem.getItemStatus().getStatusId() == 6L) {
+			existing.setDeliveryDate(java.time.LocalDate.now());
+		}
+		Long newStatusId = orderItem.getItemStatus().getStatusId();
+		if (newStatusId != null && newStatusId == 6L) {
+			existing.setDeliveryDate(java.time.LocalDate.now());
+		}
 		OrderItem saved = orderItemRepository.save(existing);
 
 		if (saved.getItemStatus() != null && saved.getItemStatus().getStatusId() == 6) {

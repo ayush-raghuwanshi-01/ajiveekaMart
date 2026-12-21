@@ -112,7 +112,8 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
             "shg.block_id AS blockId, " +
             "psm.id AS psmId, " +
             "oi.is_sanctioned AS isSanctioned, " +
-            "oi.warehouse_id AS warehouseId " +
+            "oi.warehouse_id AS warehouseId, " +
+			"oi.delivery_date AS deliveryDate "+
             "FROM tbl_order_items oi " +
             "INNER JOIN tbl_orders o ON o.order_id = oi.order_id " +
             "LEFT JOIN trade_product_master pm ON oi.product_id = pm.id " +

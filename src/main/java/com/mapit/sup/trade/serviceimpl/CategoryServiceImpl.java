@@ -58,6 +58,14 @@ public class CategoryServiceImpl implements CategoryService {
 	private ActivityCategoryRepository activityCategoryRepository;
 	@Autowired
 	private ActivitySubCategoryRepository activitySubCategoryRepository;
+
+
+	private static final int FEATURED_YES = 1;
+	private static final int FEATURED_NO = 0;
+
+	private boolean isValidFeatured(Integer value) {
+		return value == null || value == FEATURED_YES || value == FEATURED_NO;
+	}
 //	@Override
 //	public ResponseObject addCategory(HttpServletRequest request, CategoryBean bean) throws Exception {
 //		ResponseObject responseObject = new ResponseObject();
@@ -112,6 +120,10 @@ public class CategoryServiceImpl implements CategoryService {
 		ResponseObject responseObject = new ResponseObject();
 
 		try {
+			if (!isValidFeatured(bean.getIsFeatured())) {
+				responseObject.setErrorMessage("Invalid value for Feature Category");
+				return responseObject;
+			}
 			Category category = modelMapper.map(bean, Category.class);
 
 			Long parentId = Optional.ofNullable(bean.getType()).filter(t -> t == 0).map(t -> 0L)
@@ -121,9 +133,7 @@ public class CategoryServiceImpl implements CategoryService {
 
 			category.setIsSHG(Optional.ofNullable(bean.getIsSHG()).orElse("Yes"));
 
-			Optional.ofNullable(bean.getIsFeatured())
-					.ifPresent(f -> category.setIsFeatured(f == 2 ? 1 : f == 3 ? 0 : f));
-
+			Optional.ofNullable(bean.getIsFeatured()).ifPresent(category::setIsFeatured);
 			int requestedOrder = Optional.ofNullable(bean.getOrderBy()).orElse(0);
 
 			List<Category> siblings = categoryRepository.findByParentIdAndIsEnabled(parentId, "Active");
@@ -391,13 +401,8 @@ public class CategoryServiceImpl implements CategoryService {
 		else if(entity.getParentId()!=0) {
 			bean.setType(1);
 		}
-		if(entity.getIsFeatured()!=null) {
-		if(entity.getIsFeatured().equals(1)) {
-			bean.setIsFeatured(2);
-		}
-		else if(entity.getIsFeatured()!=1) {
-			bean.setIsFeatured(3);
-		}
+		if (entity.getIsFeatured() != null) {
+			bean.setIsFeatured(entity.getIsFeatured());
 		}
 		bean.setDescription(entity.getDescription());
 	bean.setIsEnabled(entity.getIsEnabled());
@@ -485,6 +490,10 @@ public class CategoryServiceImpl implements CategoryService {
 			}
 			Category existingCategory = o.get();
 
+			if (!isValidFeatured(bean.getIsFeatured())) {
+				responseObject.setErrorMessage("Invalid value for Feature Category");
+				return responseObject;
+			}
 			boolean currentlyActive = "Active".equalsIgnoreCase(existingCategory.getIsEnabled());
 			boolean requestInactive = bean.getIsEnabled() != null
 					&& "Inactive".equalsIgnoreCase(bean.getIsEnabled());
@@ -535,10 +544,9 @@ public class CategoryServiceImpl implements CategoryService {
 			existingCategory.setCgst(bean.getCgst());
 			existingCategory.setSgst(bean.getSgst());
 			existingCategory.setIgst(bean.getIgst());
-			
+
 			if (bean.getIsFeatured() != null) {
-				existingCategory.setIsFeatured(
-						bean.getIsFeatured() == 2 ? 1 : bean.getIsFeatured() == 3 ? 0 : bean.getIsFeatured());
+				existingCategory.setIsFeatured(bean.getIsFeatured());
 			}
 
 			if (bean.getImg1() != null && !bean.getImg1().isEmpty()) {
