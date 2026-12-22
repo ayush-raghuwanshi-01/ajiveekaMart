@@ -168,6 +168,39 @@ public class InventoryServiceImpl implements InventoryService {
 	private static final double MAX_SALE_PRICE = 100000d;
 	private static final double MAX_INVENTORY_QTY = 2147483647d;
 
+	// ---- E-commerce links (null = leave unchanged, blank = clear) ----
+	private void validateEcommerceLinks(InventoryDTO dto) {
+		checkLink(dto.getFlipkartProductLink(), "Flipkart");
+		checkLink(dto.getAmazonProductLink(), "Amazon");
+		checkLink(dto.getOtherEcommerceLink(), "e-commerce");
+	}
+
+	private void checkLink(String link, String name) {
+		if (link == null || link.trim().isEmpty()) {
+			return;
+		}
+		String l = link.trim();
+		if (l.length() > 2048 || !l.matches("(?i)https?://\\S+")) {
+			throw new IllegalArgumentException("Please enter a valid " + name + " link starting with http:// or https://");
+		}
+	}
+
+	private String linkOrNull(String link) {
+		return (link == null || link.trim().isEmpty()) ? null : link.trim();
+	}
+
+	private void applyEcommerceLinks(Inventory e, InventoryDTO dto) {
+		if (dto.getFlipkartProductLink() != null) {
+			e.setFlipkartProductLink(linkOrNull(dto.getFlipkartProductLink()));
+		}
+		if (dto.getAmazonProductLink() != null) {
+			e.setAmazonProductLink(linkOrNull(dto.getAmazonProductLink()));
+		}
+		if (dto.getOtherEcommerceLink() != null) {
+			e.setOtherEcommerceLink(linkOrNull(dto.getOtherEcommerceLink()));
+		}
+	}
+
 	private void validatePackageDetails(InventoryDTO dto) {
 		if (dto == null) {
 			throw new IllegalArgumentException("Inventory data is required");
@@ -242,6 +275,7 @@ public class InventoryServiceImpl implements InventoryService {
 
 		validateQuantities(dto);
 		validateMoneyAmounts(dto);
+		validateEcommerceLinks(dto);
 
 //		Inventory e = dto.getId() != null ? inventoryRepository.findOne(dto.getId()) : null;
 		Inventory e = dto.getId() != null ? inventoryRepository.findById(dto.getId()).orElse(null) : null;
@@ -287,6 +321,9 @@ public class InventoryServiceImpl implements InventoryService {
 		e.setImageUrl3(dto.getImageUrl3());
 		e.setImageUrl4(dto.getImageUrl4());
 		e.setImageUrl5(dto.getImageUrl5());
+
+		applyEcommerceLinks(e, dto);
+
 
 		if (dto.getPackageLength() != null) {
 			e.setPackageLength(dto.getPackageLength());
@@ -1282,8 +1319,11 @@ public class InventoryServiceImpl implements InventoryService {
 		inventory.setDimensionUnit(dto.getDimensionUnit());
 		inventory.setWeightUnit(dto.getWeightUnit());
 
+		applyEcommerceLinks(inventory, dto);
+
 		MultipartFile[] images = { dto.getImage1(), dto.getImage2(), dto.getImage3(), dto.getImage4(),
 				dto.getImage5() };
+		validateEcommerceLinks(dto);
 
 		Path dir = Paths.get(inventoryImageBaseDir, String.valueOf(inventory.getId()));
 

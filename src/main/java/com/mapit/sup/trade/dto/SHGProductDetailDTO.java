@@ -37,7 +37,35 @@ public class SHGProductDetailDTO {
 		this.subCategoryName = subCategoryName;
 	}
 	private Long pmsId;
-	    private Long productMasterId;
+	private String flipkartProductLink;
+	private String amazonProductLink;
+	private String otherEcommerceLink;
+
+    public String getOtherEcommerceLink() {
+        return otherEcommerceLink;
+    }
+
+    public void setOtherEcommerceLink(String otherEcommerceLink) {
+        this.otherEcommerceLink = otherEcommerceLink;
+    }
+
+    public String getFlipkartProductLink() {
+        return flipkartProductLink;
+    }
+
+    public void setFlipkartProductLink(String flipkartProductLink) {
+        this.flipkartProductLink = flipkartProductLink;
+    }
+
+    public String getAmazonProductLink() {
+        return amazonProductLink;
+    }
+
+    public void setAmazonProductLink(String amazonProductLink) {
+        this.amazonProductLink = amazonProductLink;
+    }
+
+    private Long productMasterId;
 	    private String productName;
 	    private String productNameHindi;
 	    private String unitName;

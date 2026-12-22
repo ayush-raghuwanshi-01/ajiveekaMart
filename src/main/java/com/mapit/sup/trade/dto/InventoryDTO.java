@@ -29,6 +29,9 @@ public class InventoryDTO {
 	
 	public Long minQuantity;
 	public Long maxQuantity;
+	public String flipkartProductLink;
+	public String amazonProductLink;
+	public String otherEcommerceLink;
 	
 	public Double quantityReserved;
 	public Double quantityAvailable; // derived
@@ -630,7 +633,28 @@ public class InventoryDTO {
 		this.weightUnit = weightUnit;
 	}
 
+	public String getFlipkartProductLink() {
+		return flipkartProductLink;
+	}
 
+	public void setFlipkartProductLink(String flipkartProductLink) {
+		this.flipkartProductLink = flipkartProductLink;
+	}
 
-	
+	public String getAmazonProductLink() {
+		return amazonProductLink;
+	}
+
+	public void setAmazonProductLink(String amazonProductLink) {
+		this.amazonProductLink = amazonProductLink;
+	}
+
+	public String getOtherEcommerceLink() {
+		return otherEcommerceLink;
+	}
+
+	public void setOtherEcommerceLink(String otherEcommerceLink) {
+		this.otherEcommerceLink = otherEcommerceLink;
+	}
+
 }

@@ -650,6 +650,9 @@ public class MpMartServiceImpl implements MpMartService {
 			bean.setProductMSP(entity.getPriceMSP() + "");
 			bean.setAvailableQuantity(entity.getQunatity() + "");
 			bean.setProductKeyWords(entity.getKeywords() + "");
+			bean.setFlipkartProductLink(entity.getFlipkartProductLink());
+			bean.setAmazonProductLink(entity.getAmazonProductLink());
+			bean.setOtherEcommerceLink(entity.getOtherEcommerceLink());
 //				List<ProductSupplierAttribute> listAttribute=productSupplierAttributeRepository.findByProductSupplierMapping(entity);
 //				bean.setProductSupplierAttribute(listAttribute);
 			List<ProductSupplierAttribute> listAttribute = productSupplierAttributeRepository
@@ -871,6 +874,10 @@ public class MpMartServiceImpl implements MpMartService {
 			//// srlmSHGRepository.findByShgGroupCode(entity.getSupplierId()+"");
 			// bean.setShgBean(cs.srlmShgEntityToBean(ent));
 			bean.setUnitId(entity.getUnit().getId());
+
+			bean.setFlipkartProductLink(entity.getFlipkartProductLink());
+			bean.setAmazonProductLink(entity.getAmazonProductLink());
+			bean.setOtherEcommerceLink(entity.getOtherEcommerceLink());
 
 			bean.setProductMetaTag(entity.getProductMetaTag());
 			bean.setEntityType(entity.getSupplierEntityType());

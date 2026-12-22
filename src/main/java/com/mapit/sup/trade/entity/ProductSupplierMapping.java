@@ -109,8 +109,18 @@ public class ProductSupplierMapping extends Auditable implements Serializable {
 	
 	@Column(name = "financial_year_id")
 	private Integer financialYearId;
-	
-	
+
+	@Column(name = "flipkart_product_link", length = 2048)
+	private String flipkartProductLink;
+
+	@Column(name = "amazon_product_link", length = 2048)
+	private String amazonProductLink;
+
+	@Column(name = "other_ecommerce_link", length = 2048)
+	private String otherEcommerceLink;
+
+
+
 	
 	public Integer getFinancialYearId() {
 		return financialYearId;
@@ -347,7 +357,31 @@ public class ProductSupplierMapping extends Auditable implements Serializable {
 	public void setProductMetaTag(String productMetaTag) {
 		ProductMetaTag = productMetaTag;
 	}
-	
+
+
+	public String getFlipkartProductLink() {
+		return flipkartProductLink;
+	}
+
+	public void setFlipkartProductLink(String flipkartProductLink) {
+		this.flipkartProductLink = flipkartProductLink;
+	}
+
+	public String getAmazonProductLink() {
+		return amazonProductLink;
+	}
+
+	public void setAmazonProductLink(String amazonProductLink) {
+		this.amazonProductLink = amazonProductLink;
+	}
+
+	public String getOtherEcommerceLink() {
+		return otherEcommerceLink;
+	}
+
+	public void setOtherEcommerceLink(String otherEcommerceLink) {
+		this.otherEcommerceLink = otherEcommerceLink;
+	}
 	
 
 }

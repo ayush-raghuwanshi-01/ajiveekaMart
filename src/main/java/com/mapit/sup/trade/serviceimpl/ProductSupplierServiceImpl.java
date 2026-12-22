@@ -1506,7 +1506,10 @@ public class ProductSupplierServiceImpl implements ProductSupplierService {
 
 	                " shg.bank_account_no AS bank_account_no, " +
 	                " shg.district_name AS district_name, " +
-	                " shg.block_name AS block_name " +
+							" shg.block_name AS block_name, " +
+							" pms.flipkart_product_link AS flipkart_product_link, " +
+							" pms.amazon_product_link AS amazon_product_link, " +
+							" pms.other_ecommerce_link AS other_ecommerce_link " +
 
 	                " FROM trade_product_master pm " +
 
@@ -1541,8 +1544,8 @@ public class ProductSupplierServiceImpl implements ProductSupplierService {
 	                "shg_group_code,shg_name,shg_mobile," +
 	                "state_demography_id,district_demography_id," +
 	                "block_demography_id,localbody_demography_id," +
-	                "bank_account_no,district_name,block_name";
-
+							"bank_account_no,district_name,block_name," +
+							"flipkart_product_link,amazon_product_link,other_ecommerce_link";
 	        List<Map<String, String>> rows =
 	                commonDAO.getTableDataBySqlAndColumnNames(sql, columns);
 
@@ -1585,6 +1588,9 @@ public class ProductSupplierServiceImpl implements ProductSupplierService {
 	        d.setFromDateStr(nz(m.get("fromDate")));
 	        d.setToDateStr(nz(m.get("toDate")));
 	        d.setNewArrivalFlag(nz(m.get("newArrival")));
+			d.setFlipkartProductLink(nz(m.get("flipkart_product_link")));
+			d.setAmazonProductLink(nz(m.get("amazon_product_link")));
+			d.setOtherEcommerceLink(nz(m.get("other_ecommerce_link")));
 
 	        d.setShgGroupCode(nz(m.get("shg_group_code")));
 	        d.setGroupName(nz(m.get("shg_name")));

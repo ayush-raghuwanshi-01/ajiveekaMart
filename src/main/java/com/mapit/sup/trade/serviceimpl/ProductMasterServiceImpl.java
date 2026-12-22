@@ -179,11 +179,27 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 		return beanList;
 	}
 
+	// Links are optional; when given, only http/https URLs that fit the column are accepted
+	private boolean isValidLink(String link) {
+		return StringUtils.isBlank(link)
+				|| (link.trim().length() <= 2048 && link.trim().matches("(?i)https?://\\S+"));
+	}
+
+
 	@Transactional
 	@Override
 	public String submitSHGProductMapping(ProductMappingBean productMappingBean) {
 
 		if (productMappingBean.getProductId() != null) {
+			if (!isValidLink(productMappingBean.getFlipkartProductLink())) {
+				return "Please enter a valid Flipkart link starting with http:// or https://";
+			}
+			if (!isValidLink(productMappingBean.getAmazonProductLink())) {
+				return "Please enter a valid Amazon link starting with http:// or https://";
+			}
+			if (!isValidLink(productMappingBean.getOtherEcommerceLink())) {
+				return "Please enter a valid e-commerce link starting with http:// or https://";
+			}
 			ProductSupplierMapping psmEntity = new ProductSupplierMapping();
 			
 	        // 🔽 ADD THIS BLOCK
@@ -198,6 +214,9 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 			psmEntity.setIsEnabled(false);
 			psmEntity.setKeywords(productMappingBean.getProductKeyWords());
 			psmEntity.setProductMetaTag(productMappingBean.getProductMetaTag());
+			psmEntity.setFlipkartProductLink(StringUtils.trimToNull(productMappingBean.getFlipkartProductLink()));
+			psmEntity.setAmazonProductLink(StringUtils.trimToNull(productMappingBean.getAmazonProductLink()));
+			psmEntity.setOtherEcommerceLink(StringUtils.trimToNull(productMappingBean.getOtherEcommerceLink()));
 			// Pending
 			psmEntity.setStatusCode("0");
 			if (productMappingBean.getAvailableQuantity() != null)

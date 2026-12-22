@@ -49,6 +49,10 @@ public class ProductMappingBean {
 	
 	private String attribute10;
 	private String attributeValue10;
+
+	private String flipkartProductLink;
+	private String amazonProductLink;
+	private String otherEcommerceLink;
 	
 	private String productDescription;
 	private String productMetaTag;
@@ -209,6 +213,31 @@ public class ProductMappingBean {
 	public String getProductDescription() {
 		return productDescription;
 	}
+
+	public String getFlipkartProductLink() {
+		return flipkartProductLink;
+	}
+
+	public void setFlipkartProductLink(String flipkartProductLink) {
+		this.flipkartProductLink = flipkartProductLink;
+	}
+
+	public String getAmazonProductLink() {
+		return amazonProductLink;
+	}
+
+	public void setAmazonProductLink(String amazonProductLink) {
+		this.amazonProductLink = amazonProductLink;
+	}
+
+	public String getOtherEcommerceLink() {
+		return otherEcommerceLink;
+	}
+
+	public void setOtherEcommerceLink(String otherEcommerceLink) {
+		this.otherEcommerceLink = otherEcommerceLink;
+	}
+
 	public void setProductDescription(String productDescription) {
 		this.productDescription = productDescription;
 	}
