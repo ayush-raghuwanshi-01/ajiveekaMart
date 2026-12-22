@@ -55,7 +55,10 @@ public class InventoryDaoImpl implements InventoryDao {
             "  i.image_url_4 AS imageUrl4, " +
             "  i.image_url_5 AS imageUrl5, " +
             "  shg.group_name AS shgGroupName, " +
-            "  shg.district_name AS districtName " +
+                    " shg.district_name AS districtName, " +
+        "  i.flipkart_product_link AS flipkartProductLink, " +
+                "  i.amazon_product_link AS amazonProductLink, " +
+                "  i.other_ecommerce_link AS otherEcommerceLink " +
             "FROM tbl_inventory i " +
             "LEFT JOIN trade_product_master pm ON pm.id = i.product_master_id " +
             "LEFT JOIN trade_category c ON c.id = i.category_id " +

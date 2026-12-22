@@ -656,6 +656,9 @@ public class InventoryServiceImpl implements InventoryService {
 				logger.info("Inventory ID: {} | Final imagePath set in DTO: {}", e.getId(), d.imagePath);
 				
 				d.supplierId = e.getSupplierId();
+				d.flipkartProductLink = e.getFlipkartProductLink();
+				d.amazonProductLink = e.getAmazonProductLink();
+				d.otherEcommerceLink = e.getOtherEcommerceLink();
 
 				Object[] rating = ratingMap.get(e.getId());
 

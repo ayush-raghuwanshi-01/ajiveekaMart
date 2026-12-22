@@ -50,5 +50,9 @@ public class InventoryProductDTO {
     public Double avgRating;
     public Long totalReviews;
 
+    public String flipkartProductLink;
+    public String amazonProductLink;
+    public String otherEcommerceLink;
+
 
 }

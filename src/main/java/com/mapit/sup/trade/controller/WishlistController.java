@@ -142,6 +142,9 @@ public class WishlistController {
 			SrlmSHG shg = inv.getSupplierId() != null ? shgMap.get(inv.getSupplierId()) : null;
 			item.put("shgGroupName", shg != null ? shg.getGroupName() : null);
 			item.put("districtName", shg != null ? shg.getDistrictName() : null);
+			item.put("flipkartProductLink", inv.getFlipkartProductLink());
+			item.put("amazonProductLink", inv.getAmazonProductLink());
+			item.put("otherEcommerceLink", inv.getOtherEcommerceLink());
 			items.add(item);
 		}
 		return ResponseEntity.ok(new ApiResponse<>(true, "Wishlist fetched", items));
