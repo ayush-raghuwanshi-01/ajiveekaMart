@@ -660,6 +660,8 @@ public class InventoryServiceImpl implements InventoryService {
 				d.amazonProductLink = e.getAmazonProductLink();
 				d.otherEcommerceLink = e.getOtherEcommerceLink();
 
+				logger.info("LINKS id={} amazon={}", e.getId(), e.getAmazonProductLink());
+
 				Object[] rating = ratingMap.get(e.getId());
 
 				if (rating != null) {
@@ -1628,7 +1630,10 @@ public class InventoryServiceImpl implements InventoryService {
 	    		+ "i.is_enabled,\r\n"
 	    		+ "i.image_url_1 AS imageUrl1,\r\n"
 	    		+ "i.image_url_2 AS imageUrl2,\r\n"
-	    		+ "i.image_url_3 AS imageUrl3\r\n"
+				+ "i.image_url_3 AS imageUrl3,\r\n"
+				+ "i.flipkart_product_link,\r\n"
+				+ "i.amazon_product_link,\r\n"
+				+ "i.other_ecommerce_link\r\n"
 	    		+ "FROM tbl_inventory i " + whereClause + " ORDER BY i.id DESC ";
 	    String countSql = "SELECT COUNT(1) FROM tbl_inventory i " + whereClause;
 

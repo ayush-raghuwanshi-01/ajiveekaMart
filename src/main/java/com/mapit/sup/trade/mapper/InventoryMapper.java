@@ -132,7 +132,9 @@ public class InventoryMapper {
 		d.packageWeight = e.getPackageWeight();
 		d.dimensionUnit = e.getDimensionUnit();
 		d.weightUnit = e.getWeightUnit();
-		
+		d.flipkartProductLink = e.getFlipkartProductLink();
+		d.amazonProductLink = e.getAmazonProductLink();
+		d.otherEcommerceLink = e.getOtherEcommerceLink();
 		logger.info("Financial year: {}", e.getFinancialYear());
 		d.financialYearId = e.getFinancialYear().getId();
 		d.financialYear = e.getFinancialYear().getFinancialYear();
