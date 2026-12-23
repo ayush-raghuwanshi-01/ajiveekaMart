@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import com.mapit.sup.util.EcommerceLinkValidator;
 import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
@@ -191,14 +192,10 @@ public class ProductMasterServiceImpl implements ProductMasterService {
 	public String submitSHGProductMapping(ProductMappingBean productMappingBean) {
 
 		if (productMappingBean.getProductId() != null) {
-			if (!isValidLink(productMappingBean.getFlipkartProductLink())) {
-				return "Please enter a valid Flipkart link starting with http:// or https://";
-			}
-			if (!isValidLink(productMappingBean.getAmazonProductLink())) {
-				return "Please enter a valid Amazon link starting with http:// or https://";
-			}
-			if (!isValidLink(productMappingBean.getOtherEcommerceLink())) {
-				return "Please enter a valid e-commerce link starting with http:// or https://";
+			String linkError = EcommerceLinkValidator.validate(productMappingBean.getFlipkartProductLink(),
+					productMappingBean.getAmazonProductLink(), productMappingBean.getOtherEcommerceLink());
+			if (linkError != null) {
+				return linkError;
 			}
 			ProductSupplierMapping psmEntity = new ProductSupplierMapping();
 			

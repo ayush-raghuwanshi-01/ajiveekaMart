@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.mapit.sup.util.EcommerceLinkValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -170,9 +171,11 @@ public class InventoryServiceImpl implements InventoryService {
 
 	// ---- E-commerce links (null = leave unchanged, blank = clear) ----
 	private void validateEcommerceLinks(InventoryDTO dto) {
-		checkLink(dto.getFlipkartProductLink(), "Flipkart");
-		checkLink(dto.getAmazonProductLink(), "Amazon");
-		checkLink(dto.getOtherEcommerceLink(), "e-commerce");
+		String error = EcommerceLinkValidator.validate(dto.getFlipkartProductLink(),
+				dto.getAmazonProductLink(), dto.getOtherEcommerceLink());
+		if (error != null) {
+			throw new IllegalArgumentException(error);
+		}
 	}
 
 	private void checkLink(String link, String name) {
@@ -660,7 +663,6 @@ public class InventoryServiceImpl implements InventoryService {
 				d.amazonProductLink = e.getAmazonProductLink();
 				d.otherEcommerceLink = e.getOtherEcommerceLink();
 
-				logger.info("LINKS id={} amazon={}", e.getId(), e.getAmazonProductLink());
 
 				Object[] rating = ratingMap.get(e.getId());
 
